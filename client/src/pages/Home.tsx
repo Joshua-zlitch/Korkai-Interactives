@@ -1,25 +1,476 @@
-import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
-import { Streamdown } from 'streamdown';
+import { useEffect, useState } from "react";
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Copy,
+  Gamepad2,
+  Github,
+  Menu,
+  X,
+  Youtube,
+} from "lucide-react";
 
-/**
- * All content in this page are only for example, replace with your own feature implementation
- * When building pages, remember your instructions in Frontend Workflow, Frontend Best Practices, Design Guide and Common Pitfalls
- */
+type Language = "en" | "ta";
+
+type Project = {
+  number: string;
+  name: string;
+  tamilName: string;
+  description: string;
+  tamilDescription: string;
+  tags: string[];
+  visual: "atlas" | "marudham" | "tartarus";
+  status: string;
+  tamilStatus: string;
+};
+
+const projects: Project[] = [
+  {
+    number: "01",
+    name: "ATLAS",
+    tamilName: "அட்லஸ்",
+    description: "Cinematic 3D energy entity and motion rendering engine.",
+    tamilDescription: "பிரம்மாண்டமான 3D ஆற்றல் மற்றும் மோஷன் ரெண்டரிங் தொழில்நுட்பம்.",
+    tags: ["3D RENDERING", "MOTION DESIGN"],
+    visual: "atlas",
+    status: "RENDER STUDY  /  001",
+    tamilStatus: "ரெண்டர் ஆய்வு  /  001",
+  },
+  {
+    number: "02",
+    name: "MARUDHAM",
+    tamilName: "மருதம்",
+    description: "Systemic survival and homesteading rooted in deep agricultural mechanics.",
+    tamilDescription: "விவசாயம் மற்றும் உயிர்வாழும் சவால்களை அடிப்படையாகக் கொண்ட விளையாட்டு.",
+    tags: ["UNREAL ENGINE 5", "SURVIVAL"],
+    visual: "marudham",
+    status: "FIELD NOTES  /  002",
+    tamilStatus: "வயல் குறிப்புகள்  /  002",
+  },
+  {
+    number: "03",
+    name: "PROJECT TARTARUS",
+    tamilName: "ப்ராஜெக்ட் டார்டரஸ்",
+    description: "Multi-agent Phaser.js AI arena with real-time Gemini LLM websockets.",
+    tamilDescription: "செயற்கை நுண்ணறிவு மற்றும் ரியல்-டைம் வெப்சாக்கெட் கொண்ட களம்.",
+    tags: ["PHASER.JS", "FASTAPI"],
+    visual: "tartarus",
+    status: "ARENA TEST  /  003",
+    tamilStatus: "அரங்கச் சோதனை  /  003",
+  },
+];
+
+const features = [
+  {
+    number: "01",
+    title: "Survive",
+    tamilTitle: "உயிர்வாழ்",
+    category: "SYSTEMIC WORLDS",
+    tamilCategory: "அமைப்புசார் உலகங்கள்",
+    description:
+      "Core Unreal Engine mechanics, hunger/thirst/health architectures, and seasonal crop cycles.",
+    tamilDescription:
+      "Unreal Engine அடிப்படை இயக்கவியல், பசி / தாகம் / ஆரோக்கிய அமைப்புகள், பருவகாலப் பயிர் சுழற்சிகள்.",
+    visual: "feature-orbit",
+  },
+  {
+    number: "02",
+    title: "Connect",
+    tamilTitle: "இணை",
+    category: "AI & WEBSOCKETS",
+    tamilCategory: "AI & WEBSOCKETS",
+    description:
+      "FastAPI backend and Gemini LLM WebSocket integrations powering the arenas.",
+    tamilDescription:
+      "அரங்குகளை இயக்கும் FastAPI backend மற்றும் Gemini LLM WebSocket ஒருங்கிணைப்புகள்.",
+    visual: "feature-network",
+  },
+  {
+    number: "03",
+    title: "Automate",
+    tamilTitle: "தானியக்கு",
+    category: "HARDWARE & IoT",
+    tamilCategory: "HARDWARE & IoT",
+    description:
+      "Full-stack hardware capabilities, including custom ESP32 regulators and standalone GSM motor starters.",
+    tamilDescription:
+      "தனிப்பயன் ESP32 regulators மற்றும் standalone GSM motor starters உள்ளிட்ட முழு-அடுக்கு வன்பொருள் திறன்கள்.",
+    visual: "feature-circuit",
+  },
+];
+
+const copy = {
+  en: {
+    navGames: "GAMES",
+    navProjects: "PROJECTS",
+    navCommunity: "COMMUNITY",
+    descriptor: "INDEPENDENT GAME STUDIO · TRICHY, TN",
+    heroKicker: "WORLDS, BUILT FROM THE GROUND UP.",
+    title: "BUILDING WORLDS. BREAKING LIMITS.",
+    tamilTitle: "உலகங்களை உருவாக்குவோம். எல்லைகளை உடைப்போம்.",
+    bio: "Independent game studio & creative tech collective. We build systems that push hardware and stories that stay with you.",
+    heroMeta: "INDEPENDENT / INTERACTIVE / UNBOUND",
+    explore: "EXPLORE GAMES",
+    join: "JOIN DISCORD",
+    consoleName: "COASTAL COMMAND CONSOLE",
+    consoleLocation: "TRICHY NODE  /  LIVE",
+    copyCommand: "COPY COMMAND",
+    copied: "COPIED TO CLIPBOARD",
+    copyFailed: "COPY FAILED — SELECT COMMAND",
+    feeds: "LIVE TEXT FEEDS",
+    lineupLabel: "THE LINEUP",
+    lineupTamil: "எங்களின் படைப்புகள்",
+    lineupIntro: "Three worlds in progress. Each one built to leave a mark.",
+        inDevelopment: "IN DEVELOPMENT",
+    engineLabel: "THE ENGINE ROOM",
+    engineTamil: "தொழில்நுட்பம்",
+    engineIntro: "Under the surface: the systems, signals, and stubborn details that make a world feel alive.",
+    principle: "BUILT TO WORK. MADE TO MATTER.",
+    footerStatement: "SMALL TEAM. BIG SYSTEMS. ZERO FILLER.",
+    menuOpen: "Open navigation",
+    menuClose: "Close navigation",
+    skip: "Skip to content",
+  },
+  ta: {
+    navGames: "விளையாட்டுகள்",
+    navProjects: "திட்டங்கள்",
+    navCommunity: "சமூகம்",
+    descriptor: "சுதந்திர விளையாட்டு ஸ்டுடியோ · திருச்சி, தமிழ்நாடு",
+    heroKicker: "அடித்தளத்திலிருந்து உருவாகும் உலகங்கள்.",
+    title: "உலகங்களை உருவாக்குவோம். எல்லைகளை உடைப்போம்.",
+    tamilTitle: "BUILDING WORLDS. BREAKING LIMITS.",
+    bio: "சுதந்திரமான விளையாட்டு ஸ்டுடியோவும் படைப்புத் தொழில்நுட்பக் கூட்டிணையும். வன்பொருளை முன்னேற்றும் அமைப்புகளையும் மனதில் நிலைக்கும் கதைகளையும் உருவாக்குகிறோம்.",
+    heroMeta: "சுதந்திரம் / ஊடாடல் / எல்லையற்றது",
+    explore: "விளையாடவும்",
+    join: "டிஸ்கார்டில் இணையவும்",
+    consoleName: "கடலோர கட்டளை கன்சோல்",
+    consoleLocation: "திருச்சி முனை  /  நேரலை",
+    copyCommand: "கட்டளையை நகலெடு",
+    copied: "கிளிப்போர்டில் நகலெடுக்கப்பட்டது",
+    copyFailed: "நகலெடுக்க முடியவில்லை — கட்டளையைத் தேர்ந்தெடுக்கவும்",
+    feeds: "நேரலை உரைத் தகவல்கள்",
+    lineupLabel: "எங்களின் படைப்புகள்",
+    lineupTamil: "THE LINEUP",
+    lineupIntro: "உருவாகும் மூன்று உலகங்கள். ஒவ்வொன்றும் நினைவில் நிற்கும் வகையில்.",
+        inDevelopment: "உருவாக்கத்தில் உள்ளது",
+    engineLabel: "தொழில்நுட்பம்",
+    engineTamil: "THE ENGINE ROOM",
+    engineIntro: "மேற்பரப்புக்குக் கீழே: ஓர் உலகத்தை உயிர்ப்புடன் உணரச் செய்யும் அமைப்புகள், சிக்னல்கள், நுணுக்கங்கள்.",
+    principle: "செயல்பட உருவாக்கப்பட்டது. அர்த்தமளிக்க வடிவமைக்கப்பட்டது.",
+    footerStatement: "சிறிய குழு. பெரிய அமைப்புகள். தேவையற்றது ஏதுமில்லை.",
+    menuOpen: "வழிசெலுத்தலைத் திற",
+    menuClose: "வழிசெலுத்தலை மூடு",
+    skip: "உள்ளடக்கத்திற்குச் செல்க",
+  },
+};
+
+function BrandMark() {
+  return (
+    <svg className="brand-mark" viewBox="0 0 44 44" aria-hidden="true">
+      <path d="M7 31.5 21.8 7l15.3 24.5H7Z" fill="none" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M12 31.5h25M18 22h11M22 7v24.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M7 36c4-2.1 8-2.1 12 0s8 2.1 12 0 8-2.1 12 0" fill="none" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+function SocialIcon({ name }: { name: "Discord" | "GitHub" | "Steam" | "YouTube" }) {
+  if (name === "Discord") return <Gamepad2 size={17} strokeWidth={1.7} aria-hidden="true" />;
+  if (name === "GitHub") return <Github size={17} strokeWidth={1.7} aria-hidden="true" />;
+  if (name === "YouTube") return <Youtube size={17} strokeWidth={1.7} aria-hidden="true" />;
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M5.4 7.2 10.9 5l7.5 2.7 2.9 8-6.7 4.1-2.5-2.2-2.2.7-.9 1.6-4.2-.7-2.5-3.8 1.7-6.4 1.4-1.8Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <circle cx="8.6" cy="12.1" r="1.15" fill="currentColor" />
+      <circle cx="15.5" cy="12.1" r="1.15" fill="currentColor" />
+    </svg>
+  );
+}
+
+function ProjectArtwork({ visual }: { visual: Project["visual"] }) {
+  return (
+    <div className={`project-art project-art--${visual}`} aria-hidden="true">
+      {visual === "atlas" && (
+        <>
+          <div className="atlas-orbit atlas-orbit--outer" />
+          <div className="atlas-orbit atlas-orbit--inner" />
+          <div className="atlas-core" />
+          <span className="art-coordinate art-coordinate--one">13°04′N</span>
+          <span className="art-coordinate art-coordinate--two">FIELD / 01</span>
+        </>
+      )}
+      {visual === "marudham" && (
+        <>
+          <div className="field-sun" />
+          <div className="field-horizon" />
+          <div className="field-lines field-lines--back" />
+          <div className="field-lines field-lines--front" />
+          <span className="art-coordinate art-coordinate--one">SOUTH / SEASON 04</span>
+          <span className="art-coordinate art-coordinate--two">07:16 AM</span>
+        </>
+      )}
+      {visual === "tartarus" && (
+        <>
+          <div className="arena-grid" />
+          <div className="arena-ring arena-ring--one" />
+          <div className="arena-ring arena-ring--two" />
+          <div className="arena-agent arena-agent--one" />
+          <div className="arena-agent arena-agent--two" />
+          <div className="arena-agent arena-agent--three" />
+          <span className="art-coordinate art-coordinate--one">AGENT 001 / ONLINE</span>
+          <span className="art-coordinate art-coordinate--two">ROUND 00:43</span>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function Home() {
-  // If theme is switchable in App.tsx, we can implement theme toggling like this:
-  // const { theme, toggleTheme } = useTheme();
+  const [language, setLanguage] = useState<Language>("en");
+  const [isCopied, setIsCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const text = copy[language];
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  const command = "$ curl -fsSL https://korkai.dev/play | bash";
+
+  async function copyCommand() {
+    try {
+      await navigator.clipboard.writeText(command);
+      setIsCopied(true);
+      setCopyError(false);
+    } catch {
+      const input = document.createElement("textarea");
+      input.value = command;
+      input.setAttribute("readonly", "");
+      input.style.position = "fixed";
+      input.style.opacity = "0";
+      document.body.appendChild(input);
+      input.select();
+      const success = document.execCommand("copy");
+      document.body.removeChild(input);
+      setIsCopied(success);
+      setCopyError(!success);
+    }
+    window.setTimeout(() => {
+      setIsCopied(false);
+      setCopyError(false);
+    }, 2400);
+  }
+
+  function closeMenu() {
+    setMenuOpen(false);
+  }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <main>
-        {/* Example: lucide-react for icons */}
-        <Loader2 className="animate-spin" />
-        Example Page
-        {/* Example: Streamdown for markdown rendering */}
-        <Streamdown>Any **markdown** content</Streamdown>
-        <Button variant="default">Example Button</Button>
+    <div className="site-shell">
+      <a className="skip-link" href="#main">{text.skip}</a>
+      <div className="top-strip" aria-label="Studio location">
+        <span lang={language}><span className="top-strip__dot" /> {text.descriptor}</span>
+        <span className="top-strip__right" lang="en">INDEPENDENT BY DESIGN <span>·</span> SINCE 2026</span>
+      </div>
+      <header className="site-header">
+        <a className="brand" href="#top" aria-label="KORKAI home" onClick={closeMenu}>
+          <BrandMark />
+          <span className="brand__word">KORKAI<span lang="ta" className="brand__tamil">கொற்கை</span></span>
+        </a>
+        <nav className={`main-nav${menuOpen ? " main-nav--open" : ""}`} aria-label="Main navigation">
+          <a lang={language} href="#lineup" onClick={closeMenu}><span>01</span>{text.navGames}</a>
+          <a lang={language} href="#projects" onClick={closeMenu}><span>02</span>{text.navProjects}</a>
+          <a lang={language} href="#community" onClick={closeMenu}><span>03</span>{text.navCommunity}</a>
+        </nav>
+        <div className="header-actions">
+          <button
+            className="language-toggle"
+            type="button"
+            onClick={() => setLanguage(language === "en" ? "ta" : "en")}
+            aria-label={language === "en" ? "Switch language to Tamil" : "Switch language to English"}
+            aria-pressed={language === "ta"}
+          >
+            <span lang="en" className={language === "en" ? "is-active" : ""}>ENG</span>
+            <span className="language-toggle__divider">/</span>
+            <span lang="ta" className={language === "ta" ? "is-active" : ""}>தமிழ்</span>
+          </button>
+          <button
+            type="button"
+            className="menu-toggle"
+            aria-label={menuOpen ? text.menuClose : text.menuOpen}
+            lang={language}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            {menuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+      </header>
+
+      <main id="main">
+        <section className="hero" id="top" aria-labelledby="hero-title">
+          <div className="hero__left">
+            <div className="eyebrow" lang={language}><span className="eyebrow__line" />{text.heroKicker}</div>
+            <div className="hero__headline-wrap">
+              <h1 id="hero-title" lang={language === "ta" ? "ta" : "en"}>
+                {language === "en" ? <>BUILDING WORLDS.<br /><span>BREAKING LIMITS.</span></> : text.title}
+              </h1>
+              <p className={`hero__translation${language === "ta" ? " hero__translation--en" : ""}`} lang={language === "en" ? "ta" : "en"}>{text.tamilTitle}</p>
+            </div>
+            <p className="hero__bio" lang={language}>{text.bio}</p>
+            <div className="hero__buttons">
+              <a className="button button--accent" href="#lineup">
+                <span lang={language}>{text.explore}<span className="button__alt" lang={language === "en" ? "ta" : "en"}> / {language === "en" ? "விளையாடவும்" : "EXPLORE GAMES"}</span></span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </a>
+              <a lang={language} className="button button--ghost" href="https://discord.com" target="_blank" rel="noreferrer">
+                <span>{text.join}</span><ArrowUpRight size={15} aria-hidden="true" />
+              </a>
+            </div>
+            <div className="hero__bottomline">
+              <span lang={language}>{text.heroMeta}</span>
+              <a href="#lineup" className="scroll-cue" aria-label="Scroll to the game lineup"><span>SCROLL TO EXPLORE</span><ArrowDownRight size={15} /></a>
+            </div>
+          </div>
+
+          <div className="hero__right">
+            <div className="hero-art-frame">
+              <img
+                className="hero-art"
+                src="/manus-storage/async-images/h0rmTV04xtEdkmhnY1SJrF/image-1.webp"
+                alt="A luminous bronze-and-teal orbital engine rising above the coast at blue hour"
+              />
+              <div className="hero-art__scrim" />
+              <div className="hero-art__topline"><span>FIG. 001 / KORKAI SYSTEMS</span><span>13.08°N  80.28°E</span></div>
+              <div className="hero-art__crosshair hero-art__crosshair--one">+</div>
+              <div className="hero-art__crosshair hero-art__crosshair--two">+</div>
+              <div className="hero-art__index">K-01</div>
+            </div>
+            <div className="command-console" aria-label={text.consoleName}>
+              <div className="console-heading">
+                <span className="console-heading__icon"><span /><span /><span /></span>
+                <span lang={language}>{text.consoleName}</span>
+                <span className="console-live" lang={language}><i />{text.consoleLocation}</span>
+              </div>
+              <div className="console-command">
+                <code lang="en"><span className="console-prompt">$</span> curl -fsSL https://korkai.dev/play | bash</code>
+                <button lang={language} className="copy-button" type="button" onClick={copyCommand} aria-label={isCopied ? text.copied : text.copyCommand}>
+                  {isCopied ? <Check size={14} /> : <Copy size={14} />}
+                  <span lang={language}>{isCopied ? text.copied : copyError ? text.copyFailed : text.copyCommand}</span>
+                </button>
+              </div>
+              <div className="console-feeds">
+                <span lang={language}>{text.feeds}</span>
+                <div className="feed-row"><span>LEOD: <b>PM</b></span><span>LPCR: <b>PM</b></span><span className="feed-state"><i />SYS OK</span></div>
+              </div>
+              <span className="sr-only" aria-live="polite">{isCopied ? text.copied : copyError ? text.copyFailed : ""}</span>
+            </div>
+          </div>
+          <div className="hero__vertical-note" aria-hidden="true">KORKAI INTERACTIVES — COASTAL SYSTEMS LAB</div>
+        </section>
+
+        <section className="lineup section-paper" id="lineup" aria-labelledby="lineup-title">
+          <div className="section-topline">
+            <div><span className="section-kicker">01 / PORTFOLIO</span><span className="section-rule" /></div>
+            <span className="section-side-note">WORLD-BUILDING, IN THREE DIRECTIONS</span>
+          </div>
+          <div className="section-heading-row">
+            <div>
+              <h2 id="lineup-title" lang={language === "ta" ? "ta" : "en"}>{text.lineupLabel}<span className="heading-tamil" lang={language === "en" ? "ta" : "en"}> / {text.lineupTamil}</span></h2>
+              <p className="section-intro" lang={language}>{text.lineupIntro}</p>
+            </div>
+            <span className="project-count"><b>03</b><span>PROJECTS<br />IN MOTION</span></span>
+          </div>
+          <div className="project-grid" id="projects">
+            {projects.map((project) => (
+              <article className="project-card" key={project.number}>
+                <div className="project-card__visual-wrap">
+                  <ProjectArtwork visual={project.visual} />
+                  <div className="project-card__visual-label"><span lang="en">{language === "en" ? project.status : project.tamilStatus}</span><span className="project-card__status" lang={language}><i />{text.inDevelopment}</span></div>
+                </div>
+                <div className="project-card__content">
+                  <div className="project-card__number">{project.number}<span> / KORKAI PROJECT</span></div>
+                  <div className="project-card__title-row">
+                    <h3>{project.name}</h3>
+                    <span className="project-card__tamil" lang="ta">{project.tamilName}</span>
+                  </div>
+                  <p lang={language}>{language === "en" ? project.description : project.tamilDescription}</p>
+                  <div className="project-card__bottom">
+                    <div className="tag-list">{project.tags.map((tag) => <span lang="en" className="tag" key={tag}>{tag}</span>)}</div>
+                    <span className="project-card__identifier" aria-hidden="true">K-{project.number}</span>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="lineup-footnote"><span>FIG. 01—03</span><span>BUILT IN TRICHY, TESTED EVERYWHERE</span><span>↑ SCROLL TO DISCOVER</span></div>
+        </section>
+
+        <section className="engine-room" id="engine-room" aria-labelledby="engine-title">
+          <div className="engine-room__backdrop" aria-hidden="true"><span /><span /><span /></div>
+          <div className="section-topline section-topline--dark">
+            <div><span className="section-kicker">02 / CAPABILITIES</span><span className="section-rule" /></div>
+            <span className="section-side-note">WHERE WORLDS MEET HARDWARE</span>
+          </div>
+          <div className="section-heading-row section-heading-row--dark">
+            <div>
+              <h2 id="engine-title">{text.engineLabel}<span className="heading-tamil" lang={language === "en" ? "ta" : "en"}> / {text.engineTamil}</span></h2>
+              <p className="section-intro" lang={language}>{text.engineIntro}</p>
+            </div>
+            <div className="engine-stamp"><BrandMark /><span>ENGINEERED<br />IN TAMIL NADU</span></div>
+          </div>
+          <div className="feature-list">
+            {features.map((feature) => (
+              <article className="feature-row" key={feature.number}>
+                <span className="feature-row__number">{feature.number}<span> / 03</span></span>
+                <div className={`feature-glyph ${feature.visual}`} aria-hidden="true"><i /><i /><i /><i /></div>
+                <div className="feature-row__main">
+                  <span className="feature-row__category" lang={language === "en" || feature.number !== "01" ? "en" : "ta"}>{language === "en" ? feature.category : feature.tamilCategory}</span>
+                  <h3><span lang={language}>{language === "en" ? feature.title : feature.tamilTitle}</span><span className="feature-row__alt" lang={language === "en" ? "ta" : "en"}> / {language === "en" ? feature.tamilTitle : feature.title}</span></h3>
+                </div>
+                <p className="feature-row__description" lang={language}>{language === "en" ? feature.description : feature.tamilDescription}</p>
+                <span className="feature-row__arrow" aria-hidden="true"><ArrowUpRight size={18} /></span>
+              </article>
+            ))}
+          </div>
+          <div className="engine-room__closing" lang={language}><span className="engine-room__closing-mark">✳</span><span>{text.principle}</span><span className="engine-room__closing-line" /></div>
+        </section>
       </main>
+
+      <footer className="site-footer" id="community">
+        <div className="footer-main">
+          <div className="footer-brand-block">
+            <a className="brand brand--footer" href="#top" aria-label="KORKAI home"><BrandMark /><span className="brand__word">KORKAI<span lang="ta" className="brand__tamil">கொற்கை</span></span></a>
+            <p lang={language}>{text.footerStatement}</p>
+            <span className="footer-coordinate">10°48′N  78°41′E — TRICHY, TN</span>
+          </div>
+          <div className="footer-invite">
+            <span className="section-kicker">THE SIGNAL IS OPEN</span>
+            <h2 lang={language}>{language === "en" ? <>MAKE SOMETHING<br /><span lang="en">WORTH PLAYING.</span></> : <>விளையாடத் தகுந்த<br /><span lang="ta">ஒன்றை உருவாக்குவோம்.</span></>}</h2>
+            <a lang={language} className="footer-join" href="https://discord.com" target="_blank" rel="noreferrer">{text.join}<ArrowUpRight size={16} /></a>
+          </div>
+          <div className="footer-socials" aria-label="Social links">
+            {[
+              { name: "Discord" as const, href: "https://discord.com" },
+              { name: "GitHub" as const, href: "https://github.com" },
+              { name: "Steam" as const, href: "https://store.steampowered.com" },
+              { name: "YouTube" as const, href: "https://youtube.com" },
+            ].map((social) => (
+              <a href={social.href} key={social.name} target="_blank" rel="noreferrer" aria-label={social.name}>
+                <SocialIcon name={social.name} /><span lang="en">{social.name}</span><ArrowUpRight className="social-arrow" size={13} />
+              </a>
+            ))}
+          </div>
+        </div>
+        <div className="footer-bottom" lang="en">
+          <span>Built with pride in Trichy, Tamil Nadu <span className="footer-separator">|</span> © 2026 KORKAI INTERACTIVES. Zero bloat.</span>
+          <a href="#top">BACK TO TOP <ArrowUpRight size={13} /></a>
+          <span className="footer-last">GOOD GAMES. GOOD SYSTEMS.</span>
+        </div>
+      </footer>
     </div>
   );
 }
