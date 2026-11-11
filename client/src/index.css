@@ -394,10 +394,10 @@ a { color: inherit; text-decoration: none; }
   place-items: center;
   overflow: hidden;
   color: #edf2f2;
-  background-color: #0d1b2a;
-  background:
-    radial-gradient(ellipse at 50% 42%, rgba(27, 57, 76, .5), transparent 48%),
-    linear-gradient(145deg, rgba(13, 27, 42, .2), rgba(13, 27, 42, .12));
+  background-color: rgba(13, 27, 42, .88);
+  background-image: radial-gradient(ellipse at 50% 42%, rgba(27, 57, 76, .3), transparent 58%);
+  -webkit-backdrop-filter: blur(32px) saturate(.55);
+  backdrop-filter: blur(32px) saturate(.55);
   isolation: isolate;
 }
 .intro-loader::before {
@@ -432,7 +432,11 @@ a { color: inherit; text-decoration: none; }
   aspect-ratio: 1;
   place-items: center;
   perspective: 800px;
+  opacity: 0;
+  transform: translateY(8px) scale(.95);
+  transition: opacity .55s ease, transform .68s cubic-bezier(.2, .8, .2, 1);
 }
+.intro-loader__emblem--powered { opacity: 1; transform: translateY(0) scale(1); }
 .intro-loader__logo {
   position: relative;
   z-index: 2;
@@ -442,7 +446,9 @@ a { color: inherit; text-decoration: none; }
   object-fit: contain;
   transform-style: preserve-3d;
   filter: drop-shadow(0 0 11px rgba(231, 111, 81, .55)) drop-shadow(0 0 27px rgba(255, 183, 3, .22));
-  animation: intro-emblem-pulse 2.6s ease-in-out infinite;
+}
+.intro-loader__emblem--powered .intro-loader__logo {
+  animation: intro-emblem-pulse 1.8s ease-in-out infinite;
 }
 .intro-loader__orbit {
   position: absolute;
@@ -453,6 +459,8 @@ a { color: inherit; text-decoration: none; }
   border-radius: 50%;
   transform: rotateX(66deg) rotateZ(-18deg);
   box-shadow: 0 0 23px rgba(255, 183, 3, .08), inset 0 0 20px rgba(231, 111, 81, .05);
+}
+.intro-loader__emblem--powered .intro-loader__orbit {
   animation: intro-orbit 9s linear infinite;
 }
 .intro-loader__orbit--inner {
@@ -567,9 +575,10 @@ a { color: inherit; text-decoration: none; }
   .intro-loader__console-footer { font-size: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .intro-loader__emblem { transition: none; }
   .intro-loader__logo,
   .intro-loader__orbit,
-  .intro-loader__cursor { animation: none; }
+  .intro-loader__cursor { animation: none !important; }
   .intro-loader--exiting { animation-duration: .16s; }
   .intro-loader__progress-track > span { transition-duration: .01ms; }
 }

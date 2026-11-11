@@ -31,3 +31,7 @@
 - [x] Animate the boat logo with a smooth 2.5D glowing pulse or neon-draw effect using Terracotta Rust (#E76F51) and Imperial Gold (#FFB703).
 - [x] Below the logo, show a minimal terminal-style loading animation that types “BOOTING KORKAI_ENV...” and then advances a loading bar to 100%.
 - [x] Once loading reaches 100%, smoothly slide the full-screen loading overlay upward or fade it away to reveal the main hero underneath.
+
+## Intro overlay timing refinement
+- [x] Heavily blur and obscure the website behind the full-screen intro overlay with a backdrop blur of approximately 24px or more.
+- [x] Start the terminal typing and loading bar at the beginning of the sequence; delay the geometric boat logo until progress reaches 90–100%, then fade it in and pulse as if powering on just before the overlay exits.
