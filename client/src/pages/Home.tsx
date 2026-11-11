@@ -170,7 +170,7 @@ function BrandMark() {
   return (
     <img
       className="brand-mark"
-      src="/manus-storage/async-images/fVvPplAGOdLh14F2Dv0R3q/image-1.webp"
+      src="/manus-storage/async-images/w4vSsJiLCPf4WLbmythIwI/image-1.webp"
       alt=""
       aria-hidden="true"
     />
