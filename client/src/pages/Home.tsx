@@ -168,11 +168,12 @@ const copy = {
 
 function BrandMark() {
   return (
-    <svg className="brand-mark" viewBox="0 0 44 44" aria-hidden="true">
-      <path d="M7 31.5 21.8 7l15.3 24.5H7Z" fill="none" stroke="currentColor" strokeWidth="1.7" />
-      <path d="M12 31.5h25M18 22h11M22 7v24.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M7 36c4-2.1 8-2.1 12 0s8 2.1 12 0 8-2.1 12 0" fill="none" stroke="currentColor" strokeWidth="1.4" />
-    </svg>
+    <img
+      className="brand-mark"
+      src="/manus-storage/async-images/fVvPplAGOdLh14F2Dv0R3q/image-1.webp"
+      alt=""
+      aria-hidden="true"
+    />
   );
 }
 
