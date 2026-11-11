@@ -25,3 +25,9 @@
 - [x] Footer offers Discord, GitHub, Steam, and YouTube links or icons and the tagline “Built with pride in Trichy, Tamil Nadu | © 2026 KORKAI INTERACTIVES. Zero bloat.”
 - [x] Section navigation and calls to action work, including a Discord external destination and the EXPLORE GAMES / விளையாடவும் action leading to the project lineup.
 - [x] Interactions are responsive and accessible on desktop and mobile, including keyboard-operable controls, visible focus states, and readable code.
+
+## Opening intro sequence
+- [x] When the website first opens, show a full-screen intro loader before revealing the main content, using Deep Indigo Sea (#0D1B2A) as the background and the geometric Korkai boat logo centered on screen.
+- [x] Animate the boat logo with a smooth 2.5D glowing pulse or neon-draw effect using Terracotta Rust (#E76F51) and Imperial Gold (#FFB703).
+- [x] Below the logo, show a minimal terminal-style loading animation that types “BOOTING KORKAI_ENV...” and then advances a loading bar to 100%.
+- [x] Once loading reaches 100%, smoothly slide the full-screen loading overlay upward or fade it away to reveal the main hero underneath.

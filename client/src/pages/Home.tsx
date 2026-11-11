@@ -11,6 +11,7 @@ import {
   X,
   Youtube,
 } from "lucide-react";
+import IntroLoader from "@/components/IntroLoader";
 
 type Language = "en" | "ta";
 
@@ -233,6 +234,7 @@ export default function Home() {
   const [isCopied, setIsCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [introVisible, setIntroVisible] = useState(true);
   const text = copy[language];
 
   useEffect(() => {
@@ -270,7 +272,8 @@ export default function Home() {
   }
 
   return (
-    <div className="site-shell">
+    <>
+    <div className="site-shell" aria-hidden={introVisible} inert={introVisible}>
       <a className="skip-link" href="#main">{text.skip}</a>
       <div className="top-strip" aria-label="Studio location">
         <span lang={language}><span className="top-strip__dot" /> {text.descriptor}</span>
@@ -473,5 +476,7 @@ export default function Home() {
         </div>
       </footer>
     </div>
+    {introVisible && <IntroLoader onComplete={() => setIntroVisible(false)} />}
+    </>
   );
 }
