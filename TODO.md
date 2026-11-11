@@ -34,4 +34,4 @@
 
 ## Intro overlay timing refinement
 - [x] Heavily blur and obscure the website behind the full-screen intro overlay with a backdrop blur of approximately 24px or more.
-- [x] Start the terminal typing and loading bar at the beginning of the sequence; delay the geometric boat logo until progress reaches 90–100%, then fade it in and pulse as if powering on just before the overlay exits.
+- [x] Keep the boat logo fully visible above the KORKAI wordmark and terminal from 0% progress, pulsing and glowing continuously throughout loading until it reaches 100%.

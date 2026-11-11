@@ -62,10 +62,7 @@ export default function IntroLoader({ onComplete }: IntroLoaderProps) {
       onAnimationEnd={handleAnimationEnd}
     >
       <div className="intro-loader__content">
-        <div
-          className={`intro-loader__emblem${progress >= 90 ? " intro-loader__emblem--powered" : ""}`}
-          aria-hidden="true"
-        >
+        <div className="intro-loader__emblem" aria-hidden="true">
           <span className="intro-loader__orbit intro-loader__orbit--outer" />
           <span className="intro-loader__orbit intro-loader__orbit--inner" />
           <span className="intro-loader__crosshair intro-loader__crosshair--top">+</span>
