@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import HeroAeroShards from "@/components/HeroAeroShards";
 import IntroLoader from "@/components/IntroLoader";
+import TechText from "@/components/TechText";
 import { projects, type Project } from "@/lib/projects";
 import { Link } from "wouter";
 
@@ -275,12 +276,90 @@ export default function Home() {
 
       <main id="main">
         <section className="hero" id="top" aria-labelledby="hero-title">
+          <HeroAeroShards
+            shardColor="#5FA392"
+            accentColor="#EC7354"
+            placement="full"
+            material="glass"
+            markers="plus"
+            count={1300}
+            depthOfField={0.75}
+            vignette={0.28}
+            mouseInteraction
+            pulseOnClick
+            holdToGather
+          />
+          <div className="hero__scrim" aria-hidden="true" />
           <div className="hero__left">
             <div className="eyebrow" lang={language}><span className="eyebrow__line" />{text.heroKicker}</div>
             <div className="hero__headline-wrap">
-              <h1 id="hero-title" lang={language === "ta" ? "ta" : "en"}>
-                {language === "en" ? <>BUILDING WORLDS.<br /><span>BREAKING LIMITS.</span></> : text.title}
-              </h1>
+              {language === "en" ? (
+                <>
+                  <h1 id="hero-title" className="sr-only" lang="en">
+                    BUILDING WORLDS. BREAKING LIMITS.
+                  </h1>
+                  <div className="hero-tech-headline" data-testid="hero-tech-headline">
+                    <div className="hero-tech-line hero-tech-line--primary" data-testid="hero-tech-line-1">
+                      <TechText
+                        text="BUILDING WORLDS."
+                        fontFamily='"Manrope", sans-serif'
+                        fontWeight={800}
+                        fontSize={92}
+                        letterSpacing={-0.06}
+                        align="left"
+                        color="#f2efe3"
+                        accentColor="#ec7354"
+                        reveal="letter"
+                        dashLength={4}
+                        dashGap={2}
+                        strokeWidth={1.5}
+                        specks={15}
+                        selection
+                        labels
+                        draggable
+                        bounce={0.4}
+                        clickKick
+                        intro="none"
+                        introDuration={2}
+                        guides={false}
+                        sweep
+                        speed={0.85}
+                      />
+                    </div>
+                    <div className="hero-tech-line hero-tech-line--accent" data-testid="hero-tech-line-2">
+                      <TechText
+                        text="BREAKING LIMITS."
+                        fontFamily='"Manrope", sans-serif'
+                        fontWeight={800}
+                        fontSize={92}
+                        letterSpacing={-0.06}
+                        align="left"
+                        color="#ec7354"
+                        accentColor="#99c7b7"
+                        reveal="letter"
+                        dashLength={4}
+                        dashGap={2}
+                        strokeWidth={1.5}
+                        specks={15}
+                        selection
+                        labels
+                        draggable
+                        bounce={0.4}
+                        clickKick
+                        intro="none"
+                        introDuration={2}
+                        guides={false}
+                        sweep={false}
+                        speed={0.85}
+                      />
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <h1 id="hero-title" lang="ta">
+                  {text.title}
+                </h1>
+              )}
               <p className={`hero__translation${language === "ta" ? " hero__translation--en" : ""}`} lang={language === "en" ? "ta" : "en"}>{text.tamilTitle}</p>
             </div>
             <p className="hero__bio" lang={language}>{text.bio}</p>
@@ -300,21 +379,7 @@ export default function Home() {
           </div>
 
           <div className="hero__right">
-            <div className="hero-art-frame">
-              <HeroAeroShards
-                shardColor="#5FA392"
-                accentColor="#EC7354"
-                placement="full"
-                material="glass"
-                markers="plus"
-                count={1300}
-                depthOfField={0.75}
-                vignette={0.28}
-                mouseInteraction
-                pulseOnClick
-                holdToGather
-              />
-              <div className="hero-art__scrim" />
+            <div className="hero-art-frame" aria-hidden="true">
               <div className="hero-art__topline"><span>FIG. 001 / KORKAI SYSTEMS</span><span>13.08°N  80.28°E</span></div>
               <div className="hero-art__crosshair hero-art__crosshair--one">+</div>
               <div className="hero-art__crosshair hero-art__crosshair--two">+</div>
