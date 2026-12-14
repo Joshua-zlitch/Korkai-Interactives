@@ -35,3 +35,9 @@
 ## Intro overlay timing refinement
 - [x] Heavily blur and obscure the website behind the full-screen intro overlay with a backdrop blur of approximately 24px or more.
 - [x] Keep the boat logo fully visible above the KORKAI wordmark and terminal from 0% progress, pulsing and glowing continuously throughout loading until it reaches 100%.
+
+## Project lineup refresh and detail routes
+- [x] ATLAS / அட்லஸ் retains the existing site description and tags at the user's direction to leave the private repository untouched; its EXPLORE / விளையாடவும் button routes to `/projects/atlas`.
+- [x] MARUDHAM / மருதம் description is exactly “3D homestead survival game built in Unreal Engine 5. Set on Aethelgard Island, featuring deep seasonal crop agriculture, core hunger/thirst/health mechanics, blueprint-driven sluice gates, and active village trading routes across Oakvale, Riverfall, and Cove Point.”; Tamil description is exactly “விவசாயம் மற்றும் உயிர்வாழும் சவால்களை அடிப்படையாகக் கொண்ட Unreal Engine 5 விளையாட்டு.”; tags are [UNREAL ENGINE 5] [SURVIVAL] [HOMESTEAD]; Explore routes to `/projects/marudham`.
+- [x] PROJECT TARTARUS / ப்ராஜெக்ட் டார்டரஸ் card description, primary tech stack tags, and repository metadata come from `https://github.com/Joshua-zlitch/Project-Tartarus.git`; its EXPLORE / விளையாடவும் button routes to `/projects/tartarus`.
+- [x] Project descriptions and tech tags wrap within the 2.5D cards at desktop and mobile widths, and all three EXPLORE / விளையாடவும் buttons point to their specified project routes.

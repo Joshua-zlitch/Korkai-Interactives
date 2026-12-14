@@ -1,1 +1,1 @@
-{"routes":[{"path":"/","title":"KORKAI Interactives"},{"path":"/404","title":"Not Found"}]}
+{"routes":[{"path":"/","title":"KORKAI Interactives"},{"path":"/projects/:slug","title":"KORKAI Project"}]}

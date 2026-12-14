@@ -12,56 +12,10 @@ import {
   Youtube,
 } from "lucide-react";
 import IntroLoader from "@/components/IntroLoader";
+import { projects, type Project } from "@/lib/projects";
+import { Link } from "wouter";
 
 type Language = "en" | "ta";
-
-type Project = {
-  number: string;
-  name: string;
-  tamilName: string;
-  description: string;
-  tamilDescription: string;
-  tags: string[];
-  visual: "atlas" | "marudham" | "tartarus";
-  status: string;
-  tamilStatus: string;
-};
-
-const projects: Project[] = [
-  {
-    number: "01",
-    name: "ATLAS",
-    tamilName: "அட்லஸ்",
-    description: "Cinematic 3D energy entity and motion rendering engine.",
-    tamilDescription: "பிரம்மாண்டமான 3D ஆற்றல் மற்றும் மோஷன் ரெண்டரிங் தொழில்நுட்பம்.",
-    tags: ["3D RENDERING", "MOTION DESIGN"],
-    visual: "atlas",
-    status: "RENDER STUDY  /  001",
-    tamilStatus: "ரெண்டர் ஆய்வு  /  001",
-  },
-  {
-    number: "02",
-    name: "MARUDHAM",
-    tamilName: "மருதம்",
-    description: "Systemic survival and homesteading rooted in deep agricultural mechanics.",
-    tamilDescription: "விவசாயம் மற்றும் உயிர்வாழும் சவால்களை அடிப்படையாகக் கொண்ட விளையாட்டு.",
-    tags: ["UNREAL ENGINE 5", "SURVIVAL"],
-    visual: "marudham",
-    status: "FIELD NOTES  /  002",
-    tamilStatus: "வயல் குறிப்புகள்  /  002",
-  },
-  {
-    number: "03",
-    name: "PROJECT TARTARUS",
-    tamilName: "ப்ராஜெக்ட் டார்டரஸ்",
-    description: "Multi-agent Phaser.js AI arena with real-time Gemini LLM websockets.",
-    tamilDescription: "செயற்கை நுண்ணறிவு மற்றும் ரியல்-டைம் வெப்சாக்கெட் கொண்ட களம்.",
-    tags: ["PHASER.JS", "FASTAPI"],
-    visual: "tartarus",
-    status: "ARENA TEST  /  003",
-    tamilStatus: "அரங்கச் சோதனை  /  003",
-  },
-];
 
 const features = [
   {
@@ -406,6 +360,10 @@ export default function Home() {
                     <div className="tag-list">{project.tags.map((tag) => <span lang="en" className="tag" key={tag}>{tag}</span>)}</div>
                     <span className="project-card__identifier" aria-hidden="true">K-{project.number}</span>
                   </div>
+                  <Link className="project-card__explore" href={project.route}>
+                    <span>EXPLORE <span lang="ta">/ விளையாடவும்</span></span>
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </Link>
                 </div>
               </article>
             ))}
