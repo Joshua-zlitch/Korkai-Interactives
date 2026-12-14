@@ -7,12 +7,12 @@ import {
   Copy,
   Gamepad2,
   Github,
-  Menu,
-  X,
   Youtube,
 } from "lucide-react";
+import FadeContent from "@/components/FadeContent";
 import HeroAeroShards from "@/components/HeroAeroShards";
 import IntroLoader from "@/components/IntroLoader";
+import StaggeredMenu from "@/components/StaggeredMenu";
 import TechText from "@/components/TechText";
 import { projects, type Project } from "@/lib/projects";
 import { Link } from "wouter";
@@ -189,13 +189,37 @@ export default function Home() {
   const [language, setLanguage] = useState<Language>("en");
   const [isCopied, setIsCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [introVisible, setIntroVisible] = useState(() =>
     typeof window !== "undefined"
       ? new URLSearchParams(window.location.search).get("autostart") !== "1"
       : true
   );
   const text = copy[language];
+  const heroRevealKey = introVisible ? "intro-hold" : "hero-ready";
+
+  const sidebarItems =
+    language === "en"
+      ? [
+          { label: "Home", ariaLabel: "Go to top of page", link: "#top" },
+          { label: "Games", ariaLabel: "Explore KORKAI games", link: "#lineup" },
+          { label: "Projects", ariaLabel: "View KORKAI projects", link: "#projects" },
+          { label: "Engine", ariaLabel: "View technical capabilities", link: "#engine-room" },
+          { label: "Community", ariaLabel: "Join the KORKAI community", link: "#community" },
+        ]
+      : [
+          { label: "முகப்பு", ariaLabel: "முகப்புக்குச் செல்க", link: "#top" },
+          { label: "விளையாட்டுகள்", ariaLabel: "விளையாட்டுகளைப் பார்க்க", link: "#lineup" },
+          { label: "திட்டங்கள்", ariaLabel: "திட்டங்களைப் பார்க்க", link: "#projects" },
+          { label: "தொழில்நுட்பம்", ariaLabel: "தொழில்நுட்பத் திறன்கள்", link: "#engine-room" },
+          { label: "சமூகம்", ariaLabel: "சமூகத்தில் இணைய", link: "#community" },
+        ];
+
+  const sidebarSocials = [
+    { label: "Discord", link: "https://discord.com" },
+    { label: "GitHub", link: "https://github.com" },
+    { label: "Steam", link: "https://store.steampowered.com" },
+    { label: "YouTube", link: "https://youtube.com" },
+  ];
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -227,52 +251,47 @@ export default function Home() {
     }, 2400);
   }
 
-  function closeMenu() {
-    setMenuOpen(false);
-  }
-
   return (
     <>
     <div className="site-shell" aria-hidden={introVisible} inert={introVisible}>
       <a className="skip-link" href="#main">{text.skip}</a>
-      <div className="top-strip" aria-label="Studio location">
-        <span lang={language}><span className="top-strip__dot" /> {text.descriptor}</span>
-        <span className="top-strip__right" lang="en">INDEPENDENT BY DESIGN <span>·</span> SINCE 2026</span>
-      </div>
-      <header className="site-header">
-        <a className="brand" href="#top" aria-label="KORKAI home" onClick={closeMenu}>
-          <BrandMark />
-          <span className="brand__word">KORKAI<span lang="ta" className="brand__tamil">கொற்கை</span></span>
-        </a>
-        <nav className={`main-nav${menuOpen ? " main-nav--open" : ""}`} aria-label="Main navigation">
-          <a lang={language} href="#lineup" onClick={closeMenu}><span>01</span>{text.navGames}</a>
-          <a lang={language} href="#projects" onClick={closeMenu}><span>02</span>{text.navProjects}</a>
-          <a lang={language} href="#community" onClick={closeMenu}><span>03</span>{text.navCommunity}</a>
-        </nav>
-        <div className="header-actions">
-          <button
-            className="language-toggle"
-            type="button"
-            onClick={() => setLanguage(language === "en" ? "ta" : "en")}
-            aria-label={language === "en" ? "Switch language to Tamil" : "Switch language to English"}
-            aria-pressed={language === "ta"}
-          >
-            <span lang="en" className={language === "en" ? "is-active" : ""}>ENG</span>
-            <span className="language-toggle__divider">/</span>
-            <span lang="ta" className={language === "ta" ? "is-active" : ""}>தமிழ்</span>
-          </button>
-          <button
-            type="button"
-            className="menu-toggle"
-            aria-label={menuOpen ? text.menuClose : text.menuOpen}
-            lang={language}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            {menuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
+      <FadeContent
+        key={`chrome-${heroRevealKey}`}
+        effect="mist"
+        duration={1.2}
+        ease="power2.out"
+        trigger="mount"
+        style={{ position: "relative", zIndex: 10 }}
+      >
+        <div className="top-strip" aria-label="Studio location">
+          <span lang={language}><span className="top-strip__dot" /> {text.descriptor}</span>
+          <span className="top-strip__right" lang="en">INDEPENDENT BY DESIGN <span>·</span> SINCE 2026</span>
         </div>
-      </header>
+        <header className="site-header">
+          <a className="brand" href="#top" aria-label="KORKAI home">
+            <BrandMark />
+            <span className="brand__word">KORKAI<span lang="ta" className="brand__tamil">கொற்கை</span></span>
+          </a>
+          <nav className="main-nav" aria-label="Main navigation">
+            <a lang={language} href="#lineup"><span>01</span>{text.navGames}</a>
+            <a lang={language} href="#projects"><span>02</span>{text.navProjects}</a>
+            <a lang={language} href="#community"><span>03</span>{text.navCommunity}</a>
+          </nav>
+          <div className="header-actions">
+            <button
+              className="language-toggle"
+              type="button"
+              onClick={() => setLanguage(language === "en" ? "ta" : "en")}
+              aria-label={language === "en" ? "Switch language to Tamil" : "Switch language to English"}
+              aria-pressed={language === "ta"}
+            >
+              <span lang="en" className={language === "en" ? "is-active" : ""}>ENG</span>
+              <span className="language-toggle__divider">/</span>
+              <span lang="ta" className={language === "ta" ? "is-active" : ""}>தமிழ்</span>
+            </button>
+          </div>
+        </header>
+      </FadeContent>
 
       <main id="main">
         <section className="hero" id="top" aria-labelledby="hero-title">
@@ -290,7 +309,15 @@ export default function Home() {
             holdToGather
           />
           <div className="hero__scrim" aria-hidden="true" />
-          <div className="hero__left">
+          <FadeContent
+            key={`hero-left-${heroRevealKey}`}
+            className="hero__left"
+            effect="mist"
+            duration={1.5}
+            ease="power2.out"
+            delay={0.05}
+            trigger="mount"
+          >
             <div className="eyebrow" lang={language}><span className="eyebrow__line" />{text.heroKicker}</div>
             <div className="hero__headline-wrap">
               {language === "en" ? (
@@ -376,16 +403,34 @@ export default function Home() {
               <span lang={language}>{text.heroMeta}</span>
               <a href="#lineup" className="scroll-cue" aria-label="Scroll to the game lineup"><span>SCROLL TO EXPLORE</span><ArrowDownRight size={15} /></a>
             </div>
-          </div>
+          </FadeContent>
 
           <div className="hero__right">
-            <div className="hero-art-frame" aria-hidden="true">
+            <FadeContent
+              key={`hero-frame-${heroRevealKey}`}
+              className="hero-art-frame"
+              aria-hidden="true"
+              effect="mist"
+              duration={1.4}
+              ease="power2.out"
+              delay={0.12}
+              trigger="mount"
+            >
               <div className="hero-art__topline"><span>FIG. 001 / KORKAI SYSTEMS</span><span>13.08°N  80.28°E</span></div>
               <div className="hero-art__crosshair hero-art__crosshair--one">+</div>
               <div className="hero-art__crosshair hero-art__crosshair--two">+</div>
               <div className="hero-art__index">K-01</div>
-            </div>
-            <div className="command-console" aria-label={text.consoleName}>
+            </FadeContent>
+            <FadeContent
+              key={`hero-console-${heroRevealKey}`}
+              className="command-console"
+              aria-label={text.consoleName}
+              effect="mist"
+              duration={1.5}
+              ease="power2.out"
+              delay={0.18}
+              trigger="mount"
+            >
               <div className="console-heading">
                 <span className="console-heading__icon"><span /><span /><span /></span>
                 <span lang={language}>{text.consoleName}</span>
@@ -403,24 +448,52 @@ export default function Home() {
                 <div className="feed-row"><span>LEOD: <b>PM</b></span><span>LPCR: <b>PM</b></span><span className="feed-state"><i />SYS OK</span></div>
               </div>
               <span className="sr-only" aria-live="polite">{isCopied ? text.copied : copyError ? text.copyFailed : ""}</span>
-            </div>
+            </FadeContent>
           </div>
-          <div className="hero__vertical-note" aria-hidden="true">KORKAI INTERACTIVES — COASTAL SYSTEMS LAB</div>
+          <FadeContent
+            key={`hero-note-${heroRevealKey}`}
+            className="hero__vertical-note"
+            aria-hidden="true"
+            effect="fade"
+            blur={4}
+            duration={1.2}
+            ease="power2.out"
+            delay={0.22}
+            trigger="mount"
+          >
+            KORKAI INTERACTIVES — COASTAL SYSTEMS LAB
+          </FadeContent>
         </section>
 
         <section className="lineup section-paper" id="lineup" aria-labelledby="lineup-title">
-          <div className="section-topline">
-            <div><span className="section-kicker">01 / PORTFOLIO</span><span className="section-rule" /></div>
-            <span className="section-side-note">WORLD-BUILDING, IN THREE DIRECTIONS</span>
-          </div>
-          <div className="section-heading-row">
-            <div>
-              <h2 id="lineup-title" lang={language === "ta" ? "ta" : "en"}>{text.lineupLabel}<span className="heading-tamil" lang={language === "en" ? "ta" : "en"}> / {text.lineupTamil}</span></h2>
-              <p className="section-intro" lang={language}>{text.lineupIntro}</p>
+          <FadeContent
+            effect="mist"
+            duration={1.5}
+            ease="power2.out"
+            stagger={0.1}
+            threshold={0.1}
+          >
+            <div className="section-topline">
+              <div><span className="section-kicker">01 / PORTFOLIO</span><span className="section-rule" /></div>
+              <span className="section-side-note">WORLD-BUILDING, IN THREE DIRECTIONS</span>
             </div>
-            <span className="project-count"><b>03</b><span>PROJECTS<br />IN MOTION</span></span>
-          </div>
-          <div className="project-grid" id="projects">
+            <div className="section-heading-row">
+              <div>
+                <h2 id="lineup-title" lang={language === "ta" ? "ta" : "en"}>{text.lineupLabel}<span className="heading-tamil" lang={language === "en" ? "ta" : "en"}> / {text.lineupTamil}</span></h2>
+                <p className="section-intro" lang={language}>{text.lineupIntro}</p>
+              </div>
+              <span className="project-count"><b>03</b><span>PROJECTS<br />IN MOTION</span></span>
+            </div>
+          </FadeContent>
+          <FadeContent
+            className="project-grid"
+            id="projects"
+            effect="mist"
+            duration={1.6}
+            ease="power2.out"
+            stagger={0.12}
+            threshold={0.1}
+          >
             {projects.map((project) => (
               <article className="project-card" key={project.number}>
                 <div className="project-card__visual-wrap">
@@ -445,24 +518,47 @@ export default function Home() {
                 </div>
               </article>
             ))}
-          </div>
-          <div className="lineup-footnote"><span>FIG. 01—03</span><span>BUILT IN TRICHY, TESTED EVERYWHERE</span><span>↑ SCROLL TO DISCOVER</span></div>
+          </FadeContent>
+          <FadeContent
+            className="lineup-footnote"
+            effect="mist"
+            duration={1.2}
+            ease="power2.out"
+            threshold={0.1}
+          >
+            <span>FIG. 01—03</span><span>BUILT IN TRICHY, TESTED EVERYWHERE</span><span>↑ SCROLL TO DISCOVER</span>
+          </FadeContent>
         </section>
 
         <section className="engine-room" id="engine-room" aria-labelledby="engine-title">
           <div className="engine-room__backdrop" aria-hidden="true"><span /><span /><span /></div>
-          <div className="section-topline section-topline--dark">
-            <div><span className="section-kicker">02 / CAPABILITIES</span><span className="section-rule" /></div>
-            <span className="section-side-note">WHERE WORLDS MEET HARDWARE</span>
-          </div>
-          <div className="section-heading-row section-heading-row--dark">
-            <div>
-              <h2 id="engine-title">{text.engineLabel}<span className="heading-tamil" lang={language === "en" ? "ta" : "en"}> / {text.engineTamil}</span></h2>
-              <p className="section-intro" lang={language}>{text.engineIntro}</p>
+          <FadeContent
+            effect="mist"
+            duration={1.5}
+            ease="power2.out"
+            stagger={0.1}
+            threshold={0.1}
+          >
+            <div className="section-topline section-topline--dark">
+              <div><span className="section-kicker">02 / CAPABILITIES</span><span className="section-rule" /></div>
+              <span className="section-side-note">WHERE WORLDS MEET HARDWARE</span>
             </div>
-            <div className="engine-stamp"><BrandMark /><span>ENGINEERED<br />IN TAMIL NADU</span></div>
-          </div>
-          <div className="feature-list">
+            <div className="section-heading-row section-heading-row--dark">
+              <div>
+                <h2 id="engine-title">{text.engineLabel}<span className="heading-tamil" lang={language === "en" ? "ta" : "en"}> / {text.engineTamil}</span></h2>
+                <p className="section-intro" lang={language}>{text.engineIntro}</p>
+              </div>
+              <div className="engine-stamp"><BrandMark /><span>ENGINEERED<br />IN TAMIL NADU</span></div>
+            </div>
+          </FadeContent>
+          <FadeContent
+            className="feature-list"
+            effect="mist"
+            duration={1.6}
+            ease="power2.out"
+            stagger={0.12}
+            threshold={0.1}
+          >
             {features.map((feature) => (
               <article className="feature-row" key={feature.number}>
                 <span className="feature-row__number">{feature.number}<span> / 03</span></span>
@@ -475,13 +571,29 @@ export default function Home() {
                 <span className="feature-row__arrow" aria-hidden="true"><ArrowUpRight size={18} /></span>
               </article>
             ))}
-          </div>
-          <div className="engine-room__closing" lang={language}><span className="engine-room__closing-mark">✳</span><span>{text.principle}</span><span className="engine-room__closing-line" /></div>
+          </FadeContent>
+          <FadeContent
+            className="engine-room__closing"
+            lang={language}
+            effect="mist"
+            duration={1.2}
+            ease="power2.out"
+            threshold={0.1}
+          >
+            <span className="engine-room__closing-mark">✳</span><span>{text.principle}</span><span className="engine-room__closing-line" />
+          </FadeContent>
         </section>
       </main>
 
       <footer className="site-footer" id="community">
-        <div className="footer-main">
+        <FadeContent
+          className="footer-main"
+          effect="mist"
+          duration={1.6}
+          ease="power2.out"
+          stagger={0.1}
+          threshold={0.1}
+        >
           <div className="footer-brand-block">
             <a className="brand brand--footer" href="#top" aria-label="KORKAI home"><BrandMark /><span className="brand__word">KORKAI<span lang="ta" className="brand__tamil">கொற்கை</span></span></a>
             <p lang={language}>{text.footerStatement}</p>
@@ -504,13 +616,35 @@ export default function Home() {
               </a>
             ))}
           </div>
-        </div>
-        <div className="footer-bottom" lang="en">
+        </FadeContent>
+        <FadeContent
+          className="footer-bottom"
+          lang="en"
+          effect="mist"
+          duration={1.2}
+          ease="power2.out"
+          threshold={0.05}
+        >
           <span>Built with pride in Trichy, Tamil Nadu <span className="footer-separator">|</span> © 2026 KORKAI INTERACTIVES. Zero bloat.</span>
           <a href="#top">BACK TO TOP <ArrowUpRight size={13} /></a>
           <span className="footer-last">GOOD GAMES. GOOD SYSTEMS.</span>
-        </div>
+        </FadeContent>
       </footer>
+      <StaggeredMenu
+        className={`korkai-staggered-menu${language === "ta" ? " korkai-staggered-menu--ta" : ""}`}
+        position="right"
+        isFixed
+        items={sidebarItems}
+        socialItems={sidebarSocials}
+        displaySocials
+        displayItemNumbering
+        menuButtonColor="#f3efe4"
+        openMenuButtonColor="#101b19"
+        changeMenuColorOnOpen
+        colors={["#17372e", "#ec7354"]}
+        logoUrl="/korkai-mark.png"
+        accentColor="#d85b3f"
+      />
     </div>
     {introVisible && <IntroLoader onComplete={() => setIntroVisible(false)} />}
     </>

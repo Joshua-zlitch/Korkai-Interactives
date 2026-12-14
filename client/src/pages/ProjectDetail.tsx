@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowUpRight, Github } from "lucide-react";
 import { useEffect } from "react";
 import { Link, type RouteComponentProps } from "wouter";
+import FadeContent from "@/components/FadeContent";
 import { projects } from "@/lib/projects";
 import NotFound from "@/pages/NotFound";
 
@@ -19,16 +20,29 @@ export default function ProjectDetail({ params }: RouteComponentProps<{ slug: st
 
   return (
     <main className="project-detail" aria-labelledby="project-detail-title">
-      <div className="project-detail__topline">
+      <FadeContent
+        className="project-detail__topline"
+        effect="mist"
+        duration={1.2}
+        ease="power2.out"
+        trigger="mount"
+      >
         <Link href="/#lineup" className="project-detail__back">
           <ArrowLeft size={15} aria-hidden="true" />
           <span>BACK TO THE LINEUP / எங்களின் படைப்புகள்</span>
         </Link>
         <span className="project-detail__coordinates">KORKAI INTERACTIVES · TRICHY, TN</span>
-      </div>
+      </FadeContent>
 
       <div className="project-detail__layout">
-        <section className="project-detail__copy">
+        <FadeContent
+          className="project-detail__copy"
+          effect="mist"
+          duration={1.5}
+          ease="power2.out"
+          delay={0.06}
+          trigger="mount"
+        >
           <span className="project-detail__eyebrow">PROJECT {project.number} / FIELD RECORD</span>
           <h1 id="project-detail-title">{project.name}</h1>
           <p className="project-detail__tamil" lang="ta">{project.tamilName}</p>
@@ -61,17 +75,33 @@ export default function ProjectDetail({ params }: RouteComponentProps<{ slug: st
               </a>
             )}
           </div>
-        </section>
+        </FadeContent>
 
-        <aside className={`project-detail__artifact project-detail__artifact--${project.visual}`} aria-label={`${project.name} project record`}>
+        <FadeContent
+          className={`project-detail__artifact project-detail__artifact--${project.visual}`}
+          aria-label={`${project.name} project record`}
+          effect="mist"
+          duration={1.8}
+          ease="power2.out"
+          delay={0.22}
+          trigger="mount"
+        >
           <div className="project-detail__artifact-grid" aria-hidden="true" />
           <span className="project-detail__artifact-index">K-{project.number} · KORKAI SYSTEMS</span>
           <span className="project-detail__artifact-title">{project.name}</span>
           <span className="project-detail__artifact-status">{project.status}</span>
-        </aside>
+        </FadeContent>
       </div>
 
-      <section className="project-detail__repository" aria-label="Repository information">
+      <FadeContent
+        className="project-detail__repository"
+        aria-label="Repository information"
+        effect="mist"
+        duration={1.6}
+        ease="power2.out"
+        stagger={0.12}
+        threshold={0.1}
+      >
         <div>
           <span className="project-detail__eyebrow">SOURCE / REPOSITORY</span>
           <p>{project.repositoryDescription ?? "Project record maintained by KORKAI Interactives."}</p>
@@ -87,12 +117,14 @@ export default function ProjectDetail({ params }: RouteComponentProps<{ slug: st
             <div><dt>REPOSITORY</dt><dd>{project.repositoryUrl.replace("https://github.com/", "")}</dd></div>
           )}
         </dl>
-      </section>
+      </FadeContent>
 
-      <footer className="project-detail__footer">
-        <Link href="/#lineup">KORKAI / கொற்கை</Link>
-        <span>BUILT WITH PRIDE IN TRICHY, TAMIL NADU · © 2026</span>
-      </footer>
+      <FadeContent effect="mist" duration={1.4} ease="power2.out" threshold={0.05}>
+        <footer className="project-detail__footer">
+          <Link href="/#lineup">KORKAI / கொற்கை</Link>
+          <span>BUILT WITH PRIDE IN TRICHY, TAMIL NADU · © 2026</span>
+        </footer>
+      </FadeContent>
     </main>
   );
 }

@@ -137,7 +137,7 @@ function AeroShardsCanvasFallback({
       if (event.button !== 0 || !mouseInteraction || reducedMotion()) return;
       if (
         event.target instanceof Element &&
-        event.target.closest('a, button, input, textarea, select, label, [role="button"], .tech-text')
+        event.target.closest('a, button, input, textarea, select, label, [role="button"], .tech-text, .staggered-menu-wrapper')
       ) {
         return;
       }
