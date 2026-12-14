@@ -11,6 +11,7 @@ import {
   X,
   Youtube,
 } from "lucide-react";
+import HeroAeroShards from "@/components/HeroAeroShards";
 import IntroLoader from "@/components/IntroLoader";
 import { projects, type Project } from "@/lib/projects";
 import { Link } from "wouter";
@@ -125,7 +126,7 @@ function BrandMark() {
   return (
     <img
       className="brand-mark"
-      src="/manus-storage/async-images/w4vSsJiLCPf4WLbmythIwI/image-1.webp"
+      src="/korkai-mark.png"
       alt=""
       aria-hidden="true"
     />
@@ -188,7 +189,11 @@ export default function Home() {
   const [isCopied, setIsCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [introVisible, setIntroVisible] = useState(true);
+  const [introVisible, setIntroVisible] = useState(() =>
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("autostart") !== "1"
+      : true
+  );
   const text = copy[language];
 
   useEffect(() => {
@@ -296,10 +301,18 @@ export default function Home() {
 
           <div className="hero__right">
             <div className="hero-art-frame">
-              <img
-                className="hero-art"
-                src="/manus-storage/async-images/h0rmTV04xtEdkmhnY1SJrF/image-1.webp"
-                alt="A luminous bronze-and-teal orbital engine rising above the coast at blue hour"
+              <HeroAeroShards
+                shardColor="#5FA392"
+                accentColor="#EC7354"
+                placement="full"
+                material="glass"
+                markers="plus"
+                count={1300}
+                depthOfField={0.75}
+                vignette={0.28}
+                mouseInteraction
+                pulseOnClick
+                holdToGather
               />
               <div className="hero-art__scrim" />
               <div className="hero-art__topline"><span>FIG. 001 / KORKAI SYSTEMS</span><span>13.08°N  80.28°E</span></div>

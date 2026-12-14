@@ -78,6 +78,7 @@
     "tailwind-merge": "^3.3.1",
     "tailwindcss-animate": "^1.0.7",
     "vaul": "^1.1.2",
+    "vgpu": "^0.6.0",
     "wouter": "^3.3.5",
     "zod": "^4.1.12"
   },
@@ -104,6 +105,5 @@
     "typescript": "5.9.3",
     "vite": "^7.3.7",
     "vitest": "^2.1.4"
-  },
-  "packageManager": "pnpm@10.18.0"
+  }
 }

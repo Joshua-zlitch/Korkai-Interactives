@@ -69,7 +69,7 @@ export default function IntroLoader({ onComplete }: IntroLoaderProps) {
           <span className="intro-loader__crosshair intro-loader__crosshair--bottom">+</span>
           <img
             className="intro-loader__logo"
-            src="/manus-storage/async-images/w4vSsJiLCPf4WLbmythIwI/image-1.webp"
+            src="/korkai-mark.png"
             alt=""
           />
         </div>
