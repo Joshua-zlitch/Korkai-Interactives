@@ -322,6 +322,7 @@ export default function Home() {
                         introDuration={2}
                         guides={false}
                         sweep
+                        sweepGroup="hero-headline"
                         speed={0.85}
                       />
                     </div>
@@ -349,7 +350,8 @@ export default function Home() {
                         intro="none"
                         introDuration={2}
                         guides={false}
-                        sweep={false}
+                        sweep
+                        sweepGroup="hero-headline"
                         speed={0.85}
                       />
                     </div>

@@ -27,6 +27,7 @@ export interface TechTextProps {
   introDuration?: number;
   guides?: boolean;
   sweep?: boolean;
+  sweepGroup?: string;
   speed?: number;
   className?: string;
   style?: CSSProperties;

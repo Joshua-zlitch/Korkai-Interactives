@@ -72,6 +72,16 @@
   will-change: contents;
 }
 
+.tech-text-combo-overlay-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  will-change: contents;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tech-text-snap-ring {
     animation: none;

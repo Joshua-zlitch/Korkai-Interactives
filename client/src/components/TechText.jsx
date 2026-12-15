@@ -9,6 +9,7 @@ import {
   stepGlyphMotion,
   swapStyledChars
 } from '@/lib/techTextMath';
+import { joinComboSweepGroup, leaveComboSweepGroup, wakeComboGroup } from '@/lib/techTextComboOverlay';
 import { computeAdaptiveRenderProfile } from '@/lib/performanceProfile';
 
 import './TechText.css';
@@ -20,6 +21,7 @@ const INHERIT = /^(currentcolor|inherit)$/i;
 const INTRO_DELAY = 0.15;
 const KICK_DECAY = 0.62;
 const swapRegistry = new Set();
+let nextTechTextId = 1;
 
 const approach = (current, target, dt, seconds) => current + (target - current) * (1 - Math.exp(-dt / seconds));
 
@@ -66,6 +68,7 @@ const TechText = ({
   freeDrag = false,
   bounce = 0.4,
   sweep = true,
+  sweepGroup = '',
   speed = 1,
   clickKick = true,
   intro = 'none',
@@ -105,6 +108,7 @@ const TechText = ({
       freeDrag,
       bounce,
       sweep,
+      sweepGroup,
       speed,
       clickKick,
       intro,
@@ -146,6 +150,10 @@ const TechText = ({
     let introducing = false;
     let fontsReady = !document.fonts;
     let guideAlpha = 0;
+    const instanceId = `tech-${nextTechTextId++}`;
+    let joinedSweepGroupKey = '';
+    let idleOutlineIdx = -1;
+    let lastIdleFocusAttr = '';
     let overlayHasInk = false;
     let lastDisplacedAttr = '';
     let lastMaxOffsetAttr = '';
@@ -860,22 +868,39 @@ const TechText = ({
       const progress = introOn ? clamp01((introClock - INTRO_DELAY) / Math.max(0.3, s.introDuration)) : 1;
       introducing = introOn && progress < 1;
 
-      const sweeping = !introducing && s.sweep && !reducedMotion && !pointer.inside && dragging < 0;
+      const desiredSweepKey = s.sweep && !reducedMotion ? s.sweepGroup || instanceId : '';
+      if (desiredSweepKey !== joinedSweepGroupKey) {
+        if (joinedSweepGroupKey) leaveComboSweepGroup(joinedSweepGroupKey, instanceId);
+        joinedSweepGroupKey = desiredSweepKey;
+        if (joinedSweepGroupKey) {
+          joinComboSweepGroup(joinedSweepGroupKey, instanceApi);
+        }
+      } else if (joinedSweepGroupKey && visible && glyphs.length > 0 && !introducing) {
+        wakeComboGroup(joinedSweepGroupKey);
+      }
+
+      const idleTargetIdx =
+        !introducing && !reducedMotion && !pointer.inside && dragging < 0 && idleOutlineIdx >= 0 && idleOutlineIdx < glyphs.length
+          ? idleOutlineIdx
+          : -1;
+      const idleFocusAttr = String(idleTargetIdx);
+      if (idleFocusAttr !== lastIdleFocusAttr) {
+        lastIdleFocusAttr = idleFocusAttr;
+        container.dataset.idleFocus = idleFocusAttr;
+      }
+
+      const sweeping = idleTargetIdx >= 0;
       if (sweeping) clock += dt * s.speed;
       pulse += dt;
-      let targetX = pointer.x;
-      let targetY = pointer.y;
-      if (sweeping) {
-        targetX = view.left + (view.right - view.left) * (0.5 - 0.5 * Math.cos(clock * 0.45));
-        targetY = view.top + (view.bottom - view.top) * (0.45 + 0.1 * Math.sin(clock * 0.8));
-      }
-      const active = !introducing && (pointer.inside || sweeping || dragging >= 0);
+      const targetX = pointer.x;
+      const targetY = pointer.y;
+      const active = !introducing && (pointer.inside || dragging >= 0);
       if (active && !placed) {
         lens.x = targetX;
         lens.y = targetY;
       }
       if (active) {
-        const lag = pointer.inside ? 0.05 : 0.22;
+        const lag = pointer.inside ? 0.05 : 0.08;
         lens.x = approach(lens.x, targetX, dt, lag);
         lens.y = approach(lens.y, targetY, dt, lag);
       }
@@ -947,7 +972,14 @@ const TechText = ({
         });
       }
 
-      const focus = introducing ? typing : dragging >= 0 ? dragging : active ? glyphAt(lens.x, lens.y) : -1;
+      // Local frame only draws during user hover/drag/intro; idle combo box is rendered by the shared fighting-combo overlay
+      const focus = introducing
+        ? typing
+        : dragging >= 0
+          ? dragging
+          : pointer.inside
+            ? glyphAt(lens.x, lens.y)
+            : -1;
       if (focus >= 0 && s.selection) {
         const glyph = glyphs[focus];
         const bx1 = glyph.box.x1 + glyph.offset.x - 6;
@@ -969,6 +1001,7 @@ const TechText = ({
       }
       frame.alpha = approach(frame.alpha, focus >= 0 && s.selection ? 1 : 0, dt, 0.1);
 
+      const outlineFocus = focus >= 0 ? focus : idleTargetIdx;
       glyphs.forEach((glyph, i) => {
         const target = introducing
           ? introKind === 'type' && (i === typing || (typing >= 0 && i > typing))
@@ -976,7 +1009,7 @@ const TechText = ({
             : 0
           : i === swapHighlightIndex
             ? 0.72
-            : s.reveal === 'letter' && i === focus && i !== dragging
+            : s.reveal === 'letter' && i === outlineFocus && i !== dragging
               ? 1
               : 0;
         if (introducing && glyph.shown === 0) glyph.outline = target;
@@ -997,7 +1030,7 @@ const TechText = ({
 
       const overlayCanvas = isFree ? overlayCanvasRef.current : null;
       const overlayCtx = overlayCanvas ? overlayCanvas.getContext('2d') : null;
-      const needsOverlay = Boolean(overlayCanvas && overlayCtx && (dragging >= 0 || displacedCount > 0));
+      const needsOverlay = Boolean(overlayCanvas && overlayCtx && (dragging >= 0 || maxOffset > 14));
       let overlayRect = null;
 
       if (overlayCanvas && overlayCtx) {
@@ -1135,6 +1168,46 @@ const TechText = ({
     };
 
     const instanceApi = {
+      id: instanceId,
+      wake,
+      isUserInteracting: () => pointer.inside || dragging >= 0,
+      isIntroducing: () => introducing,
+      isSweepReady: () => Boolean(visible && !reducedMotion && settingsRef.current?.sweep && glyphs.length > 0),
+      getSpeed: () => settingsRef.current?.speed ?? 1,
+      getGlyphCount: () => glyphs.length,
+      getGlyphViewportBox: glyphIndex => {
+        if (glyphIndex < 0 || glyphIndex >= glyphs.length) return null;
+        const g = glyphs[glyphIndex];
+        const rect = container.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return null;
+        const pad = 6;
+        const s = settingsRef.current;
+        const accent = s ? palette(s).accent : '#ec7354';
+        return {
+          x1: rect.left + g.box.x1 + g.offset.x - pad,
+          y1: rect.top + g.box.y1 + g.offset.y - pad,
+          x2: rect.left + g.box.x2 + g.offset.x + pad,
+          y2: rect.top + g.box.y2 + g.offset.y + pad,
+          width: Math.round(g.box.x2 - g.box.x1),
+          height: Math.round(g.box.y2 - g.box.y1),
+          char: g.char,
+          accent
+        };
+      },
+      applyComboHitImpulse: (glyphIndex, vx, vy, isFinisher) => {
+        if (reducedMotion || dragging >= 0 || glyphIndex < 0 || glyphIndex >= glyphs.length) return;
+        const g = glyphs[glyphIndex];
+        g.velocity.x = Math.max(-180, Math.min(180, g.velocity.x + vx));
+        g.velocity.y = Math.max(-180, Math.min(180, g.velocity.y + vy));
+        g.scaleVelocity = (g.scaleVelocity ?? 0) + (isFinisher ? 2.4 : 1.5);
+        wake();
+      },
+      setIdleOutlineIndex: idx => {
+        if (idleOutlineIdx !== idx) {
+          idleOutlineIdx = idx;
+          wake();
+        }
+      },
       getRect: () => container.getBoundingClientRect(),
       getGlyphs: () => glyphs,
       getDefaultInk: () => {
@@ -1242,15 +1315,24 @@ const TechText = ({
       pointer.y = e.clientY - rect.top;
       return rect;
     };
+    const notifyGroupWake = () => {
+      if (!joinedSweepGroupKey) return;
+      wakeComboGroup(joinedSweepGroupKey);
+    };
+
     const onMove = e => {
       locate(e);
-      pointer.inside = true;
+      if (!pointer.inside) {
+        pointer.inside = true;
+        notifyGroupWake();
+      }
       if (dragging >= 0) updateLiveSwapTarget(e.clientX, e.clientY);
       wake();
     };
     const onLeave = () => {
       if (dragging >= 0) return;
       pointer.inside = false;
+      notifyGroupWake();
       wake();
     };
     const onDown = e => {
@@ -1431,6 +1513,7 @@ const TechText = ({
     const intersectionObserver = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       wake();
+      if (joinedSweepGroupKey) wakeComboGroup(joinedSweepGroupKey);
     });
     intersectionObserver.observe(container);
     const themeObserver = new MutationObserver(wake);
@@ -1445,6 +1528,7 @@ const TechText = ({
 
     return () => {
       alive = false;
+      if (joinedSweepGroupKey) leaveComboSweepGroup(joinedSweepGroupKey, instanceId);
       clearSwapHighlights();
       swapRegistry.delete(instanceApi);
       cancelAnimationFrame(raf);

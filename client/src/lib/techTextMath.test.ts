@@ -4,6 +4,7 @@ import {
   computeSwapSpringOffset,
   findGlyphAtPoint,
   findSwapTargetIndex,
+  pickNextRandomSweepTarget,
   stepGlyphMotion,
   swapCharsInText,
   swapStyledChars,
@@ -121,3 +122,88 @@ test('computeSwapSpringOffset preserves screen-space position when letters swap 
   assert.equal(offset.x, 300);
   assert.equal(offset.y, -10);
 });
+
+test('pickNextRandomSweepTarget spans both rows randomly and never repeats the exact previous glyph', () => {
+  const entries = [
+    { id: 'row1', glyphCount: 15 },
+    { id: 'row2', glyphCount: 15 },
+  ];
+
+  // Deterministic pseudo-random sequence covering both halves
+  let seed = 42;
+  const rng = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  let prev = null;
+  const seenRows = new Set<string>();
+  const picks: string[] = [];
+  for (let i = 0; i < 24; i += 1) {
+    const next = pickNextRandomSweepTarget(entries, prev, rng);
+    assert.ok(next, 'expected valid target');
+    if (prev) {
+      assert.notEqual(`${next.id}:${next.glyphIndex}`, `${prev.id}:${prev.glyphIndex}`);
+    }
+    seenRows.add(next.id);
+    picks.push(`${next.id}:${next.glyphIndex}`);
+    prev = next;
+  }
+
+  assert.equal(seenRows.has('row1'), true, 'expected row1 letters to be selected');
+  assert.equal(seenRows.has('row2'), true, 'expected row2 letters to be selected');
+  assert.ok(new Set(picks).size > 8, 'expected varied random letters across picks');
+});
+
+test('evaluateComboTrajectory smoothly travels across rows without teleporting and aligns exactly at endpoints', async () => {
+  const { evaluateComboTrajectory, pickComboMoveStyle, computeComboCadence, createComboImpactSparks } = await import(
+    './techTextMath'
+  );
+  const fromBox = { x1: 120, y1: 260, x2: 170, y2: 326 }; // Row 1 letter
+  const toBox = { x1: 420, y1: 356, x2: 472, y2: 422 }; // Row 2 letter
+
+  for (const style of ['dash', 'uppercut', 'dive', 'zigzag', 'whip'] as const) {
+    const start = evaluateComboTrajectory(fromBox, toBox, 0, style, 1);
+    const mid = evaluateComboTrajectory(fromBox, toBox, 0.5, style, 1);
+    const end = evaluateComboTrajectory(fromBox, toBox, 1, style, 1);
+
+    assert.equal(start.x1, fromBox.x1, `${style} start x1 must match fromBox`);
+    assert.equal(start.y1, fromBox.y1, `${style} start y1 must match fromBox`);
+    assert.equal(end.x1, toBox.x1, `${style} end x1 must match toBox`);
+    assert.equal(end.y1, toBox.y1, `${style} end y1 must match toBox`);
+
+    // Mid-flight box must actually be traveling between the two letters (not snapped to either end)
+    assert.ok(mid.cx > fromBox.x2 && mid.cx < toBox.x1, `${style} mid.cx=${mid.cx} should be in transit`);
+    assert.ok(mid.speedNorm > 0.15, `${style} mid-flight should have active kinetic speed`);
+    assert.ok(mid.stretchX >= 1, `${style} stretchX should elongate during dash`);
+  }
+
+  // Randomized cadence produces multi-hit combo chains ending in a finisher
+  let seed = 99;
+  const rng = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  let idx = 0;
+  let len = 0;
+  let sawFinisher = false;
+  const stylesSeen = new Set<string>();
+  for (let step = 0; step < 12; step += 1) {
+    stylesSeen.add(pickComboMoveStyle(rng));
+    const cadence = computeComboCadence(idx, len, 1, rng);
+    assert.ok(cadence.travelDuration > 0.1 && cadence.travelDuration < 0.6);
+    assert.ok(cadence.holdDuration > 0.2 && cadence.holdDuration < 1.5);
+    if (cadence.isFinisher) sawFinisher = true;
+    idx = cadence.nextComboIndex;
+    len = cadence.nextComboLength;
+  }
+  assert.equal(sawFinisher, true, 'expected combo chain to reach a finisher strike');
+  assert.ok(stylesSeen.size >= 3, 'expected varied random fighting move styles');
+
+  // Impact sparks include directional sparks, shards, and diagonal slashes
+  const sparks = createComboImpactSparks(300, 380, 0.4, true, '#ec7354', '#6ed1be', '#f5f2ea', rng);
+  assert.ok(sparks.length >= 16, 'expected rich finisher spark burst');
+  assert.ok(sparks.some((s) => s.kind === 'slash'), 'expected fighting-game impact slashes');
+  assert.ok(sparks.some((s) => s.kind === 'shard'), 'expected angular impact shards');
+});
+

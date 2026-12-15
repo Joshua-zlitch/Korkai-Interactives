@@ -69,7 +69,7 @@ a { color: inherit; text-decoration: none; }
 .main-nav a:hover { color: #fff; }
 .main-nav a:hover::after, .main-nav a:focus-visible::after { transform: scaleX(1); }
 .main-nav a > span { color: #71837a; font-size: 8px; }
-.header-actions { display: flex; align-items: center; gap: 14px; padding-right: 102px; }
+.header-actions { display: flex; align-items: center; gap: 14px; padding-right: 0; }
 .language-toggle { display: inline-flex; align-items: center; gap: 7px; padding: 10px 0 10px 10px; border: 0; background: transparent; color: #7c9288; font: 500 10px/1 var(--mono); letter-spacing: .06em; transition: color .2s; }
 .language-toggle .is-active { color: #f5eee0; }
 .language-toggle:hover { color: var(--signal-bright); }
@@ -1030,9 +1030,14 @@ a { color: inherit; text-decoration: none; }
   .project-detail__footer { align-items: flex-start; flex-direction: column; justify-content: center; padding: 12px 0; }
 }
 
-/* StaggeredMenu sidebar tailored to KORKAI coastal palette */
+/* StaggeredMenu sidebar tailored to KORKAI coastal palette (mobile/compact viewports only) */
 .staggered-menu-wrapper.korkai-staggered-menu {
   z-index: 60;
+}
+@media (min-width: 761px) {
+  .staggered-menu-wrapper.korkai-staggered-menu {
+    display: none !important;
+  }
 }
 .staggered-menu-wrapper.korkai-staggered-menu .staggered-menu-header {
   top: 29px;
