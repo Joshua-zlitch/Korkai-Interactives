@@ -13,6 +13,7 @@ import {
 import FadeContent from "@/components/FadeContent";
 import HeroAeroShards from "@/components/HeroAeroShards";
 import IntroLoader from "@/components/IntroLoader";
+import KorkaiLogoMark from "@/components/KorkaiLogoMark";
 import ProjectShowcase from "@/components/ProjectShowcase";
 import StaggeredMenu from "@/components/StaggeredMenu";
 import TechText from "@/components/TechText";
@@ -129,14 +130,7 @@ const copy = {
 };
 
 function BrandMark() {
-  return (
-    <img
-      className="brand-mark"
-      src="/korkai-mark.png"
-      alt=""
-      aria-hidden="true"
-    />
-  );
+  return <KorkaiLogoMark className="brand-mark" />;
 }
 
 function SocialIcon({ name }: { name: "Discord" | "GitHub" | "Steam" | "YouTube" }) {
@@ -236,9 +230,12 @@ export default function Home() {
           <span className="top-strip__right" lang="en">INDEPENDENT BY DESIGN <span>·</span> SINCE 2026</span>
         </div>
         <header className="site-header">
-          <a className="brand" href="#top" aria-label="KORKAI home">
+          <a className="brand" href="#top" aria-label="கொற்கை INTERACTIVES home">
             <BrandMark />
-            <span className="brand__word">KORKAI<span lang="ta" className="brand__tamil">கொற்கை</span></span>
+            <span className="brand__word">
+              <span lang="ta" className="brand__tamil-block">கொற்கை</span>
+              <span lang="en" className="brand__sub">INTERACTIVES</span>
+            </span>
           </a>
           <nav className="main-nav" aria-label="Main navigation">
             <a lang={language} href="#lineup"><span>01</span>{text.navGames}</a>
@@ -644,7 +641,13 @@ export default function Home() {
           threshold={0.1}
         >
           <div className="footer-brand-block">
-            <a className="brand brand--footer" href="#top" aria-label="KORKAI home"><BrandMark /><span className="brand__word">KORKAI<span lang="ta" className="brand__tamil">கொற்கை</span></span></a>
+            <a className="brand brand--footer" href="#top" aria-label="கொற்கை INTERACTIVES home">
+              <BrandMark />
+              <span className="brand__word">
+                <span lang="ta" className="brand__tamil-block">கொற்கை</span>
+                <span lang="en" className="brand__sub">INTERACTIVES</span>
+              </span>
+            </a>
             <p lang={language}>{text.footerStatement}</p>
             <span className="footer-coordinate">10°48′N  78°41′E — TRICHY, TN</span>
           </div>
@@ -691,7 +694,7 @@ export default function Home() {
         openMenuButtonColor="#101b19"
         changeMenuColorOnOpen
         colors={["#17372e", "#ec7354"]}
-        logoUrl="/korkai-mark.png"
+        logoUrl="/korkai-mark.svg"
         accentColor="#d85b3f"
       />
     </div>
