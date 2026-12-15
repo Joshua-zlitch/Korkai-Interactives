@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700;800;900&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -20,6 +19,7 @@
   background: #071615;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
   --ink: #101b19;
   --night: #071615;
   --night-soft: #0c201e;
@@ -37,9 +37,9 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 100px; }
-body { margin: 0; min-width: 320px; background: var(--night); color: #f3efe4; }
-button, a { font: inherit; }
+html { scroll-behavior: smooth; scroll-padding-top: 100px; overflow-x: clip; }
+body { margin: 0; min-width: 320px; background: var(--night); color: #f3efe4; overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+button, a { font: inherit; touch-action: manipulation; }
 button { color: inherit; }
 a { color: inherit; text-decoration: none; }
 ::selection { background: var(--signal); color: #fff7eb; }
@@ -278,25 +278,25 @@ a { color: inherit; text-decoration: none; }
   .menu-toggle { display: inline-flex; }
   .header-actions { gap: 6px; padding-right: 82px; flex-shrink: 0; }
   .language-toggle { padding: 8px 0; gap: 4px; font-size: 8.5px; letter-spacing: .04em; }
-  .hero { min-height: 770px; grid-template-columns: 1fr; padding: 0 5vw; }
-  .hero__left { min-height: 585px; padding: 65px 0 34px; }
-  .hero__headline-wrap { margin-top: 27px; max-width: 100%; }
+  .hero { min-height: 740px; grid-template-columns: 1fr; padding: 0 5vw; }
+  .hero__left { min-height: 740px; padding: 54px 0 20px; }
+  .hero__headline-wrap { margin-top: 22px; max-width: 100%; }
   .hero-tech-headline { margin: -10px 0 -6px; }
   .hero-tech-line { height: clamp(56px, 13.5vw, 94px); }
   .hero-tech-line--accent { margin-top: clamp(-16px, -2.5vw, -10px); }
   .hero h1 { max-width: 650px; font-size: clamp(52px, 10.5vw, 82px); }
   .hero h1[lang="ta"] { font-size: clamp(37px, 8.4vw, 61px); }
   .hero__translation { margin-top: 12px; font-size: 13px; }
-  .hero__bio { max-width: 450px; margin-top: 21px; font-size: 13px; }
-  .hero__buttons { margin-top: 22px; }
-  .hero__bottomline { padding-top: 31px; font-size: 8px; }
+  .hero__bio { max-width: 450px; margin-top: 18px; font-size: 13px; }
+  .hero__buttons { margin-top: 20px; }
+  .hero__bottomline { padding-top: 18px; font-size: 8px; }
   .hero__right { position: absolute; inset: 318px 0 0; padding: 0; pointer-events: none; }
   .hero-art-frame { top: 0; left: 0; right: 0; bottom: 0; }
   .hero-art { object-position: 58% center; }
   .hero-art__scrim { background: linear-gradient(180deg, #0a1b19 0%, rgba(10,27,25,.66) 14%, rgba(5,16,15,.07) 50%, rgba(5,16,15,.36)); }
   .hero-art__topline { display: none; }
   .hero-art__index { right: 5vw; top: 24%; }
-  .command-console { position: absolute; left: 5vw; right: 5vw; bottom: 23px; width: auto; margin: 0; pointer-events: auto; }
+  .command-console { position: absolute; left: 5vw; right: 5vw; bottom: 62px; width: auto; margin: 0; pointer-events: auto; }
   .console-heading { min-height: 35px; font-size: 8px; }
   .console-command { min-height: 49px; }
   .console-command code { font-size: 9px; }
@@ -358,8 +358,8 @@ a { color: inherit; text-decoration: none; }
   .footer-last { display: none; }
 }
 @media (max-width: 430px) {
-  .hero { min-height: 794px; }
-  .hero__left { min-height: 591px; padding-top: 56px; }
+  .hero { min-height: 742px; }
+  .hero__left { min-height: 742px; padding-top: 46px; }
   .eyebrow { font-size: 8px; }
   .hero-tech-headline { margin: -8px 0 -4px; }
   .hero-tech-line { height: 54px; }
@@ -372,7 +372,7 @@ a { color: inherit; text-decoration: none; }
   .button--ghost { gap: 7px; }
   .hero__bottomline { font-size: 7px; }
   .scroll-cue { gap: 4px; }
-  .command-console { left: 5vw; right: 5vw; }
+  .command-console { left: 5vw; right: 5vw; bottom: 58px; }
   .console-heading { gap: 7px; padding: 0 8px; font-size: 7px; }
   .console-live { font-size: 6px; }
   .console-command { gap: 4px; padding: 8px; }
@@ -3306,4 +3306,36 @@ a { color: inherit; text-decoration: none; }
     animation: none;
   }
 }
+
+/* PC & Mobile performance containment and responsive ergonomics */
+.site-shell {
+  overflow-x: clip;
+}
+
+.lineup,
+.project-dossier,
+.engine-room,
+.site-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 840px;
+}
+
+.site-footer {
+  padding-bottom: max(0px, env(safe-area-inset-bottom));
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .language-toggle,
+  .intro-loader__audio-btn {
+    min-height: 44px;
+  }
+  .copy-button {
+    min-height: 36px;
+    padding: 0 10px;
+  }
+  .dossier-chapter__link {
+    min-height: 42px;
+  }
+}
+
 

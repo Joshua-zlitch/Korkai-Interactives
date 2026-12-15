@@ -10,6 +10,10 @@ export interface DraggableGlyphLike {
   offset: { x: number; y: number };
   velocity: { x: number; y: number };
   returning?: boolean;
+  scale?: number;
+  scaleVelocity?: number;
+  rotation?: number;
+  settleFlash?: number;
 }
 
 export interface WordVerticalBounds {
@@ -252,13 +256,17 @@ export function computeSwapSpringOffset(
 export interface GlyphMotionResult {
   moving: boolean;
   returningDone: boolean;
+  landed: boolean;
 }
 
+const MAX_SPRING_SUBSTEP = 1 / 120;
+const SCALE_SPRING = 420;
+const SCALE_DAMPING = 22;
+
 /**
- * Advances a single glyph's position and velocity.
- * While dragged, the glyph follows the pointer freely with zero bounds limit.
- * Upon release, an underdamped spring bounces the glyph elastically back to its
- * resting slot (x: 0, y: 0).
+ * Advances a single glyph's position, velocity, elastic scale lift/rebound,
+ * subtle velocity-coupled rotation, and settle flash using sub-stepped spring
+ * integration so animations stay silky smooth at any display refresh rate.
  */
 export function stepGlyphMotion(
   glyph: DraggableGlyphLike,
@@ -270,38 +278,113 @@ export function stepGlyphMotion(
   damping: number
 ): GlyphMotionResult {
   const { offset, velocity } = glyph;
+  const safeDt = Math.min(0.05, Math.max(0.001, dt));
+  let scale = glyph.scale ?? 1;
+  let scaleVel = glyph.scaleVelocity ?? 0;
+  let rotation = glyph.rotation ?? 0;
+  let settleFlash = glyph.settleFlash ?? 0;
+
+  if (settleFlash > 0) {
+    settleFlash = Math.max(0, settleFlash - safeDt * 2.6);
+  }
 
   if (isDragging) {
     const prevX = offset.x;
     const prevY = offset.y;
-    offset.x = approachValue(offset.x, targetX, dt, 0.022);
-    offset.y = approachValue(offset.y, targetY, dt, 0.022);
-    // Preserve subtle drag momentum so release feels snappy and physical
-    const rawVx = (offset.x - prevX) / Math.max(dt, 0.004);
-    const rawVy = (offset.y - prevY) / Math.max(dt, 0.004);
+    offset.x = approachValue(offset.x, targetX, safeDt, 0.02);
+    offset.y = approachValue(offset.y, targetY, safeDt, 0.02);
+    const rawVx = (offset.x - prevX) / Math.max(safeDt, 0.004);
+    const rawVy = (offset.y - prevY) / Math.max(safeDt, 0.004);
     velocity.x = Math.max(-520, Math.min(520, rawVx * 0.22));
     velocity.y = Math.max(-520, Math.min(520, rawVy * 0.22));
+
+    // Gentle lift and velocity-coupled tilt while held
+    scale = approachValue(scale, 1.075, safeDt, 0.065);
+    scaleVel = 0;
+    const targetRot = Math.max(-0.12, Math.min(0.12, velocity.x * 0.00024));
+    rotation = approachValue(rotation, targetRot, safeDt, 0.07);
     glyph.returning = false;
-    return { moving: true, returningDone: false };
+    glyph.scale = scale;
+    glyph.scaleVelocity = scaleVel;
+    glyph.rotation = rotation;
+    glyph.settleFlash = settleFlash;
+    return { moving: true, returningDone: false, landed: false };
   }
 
-  if (
+  const prevDist = Math.hypot(offset.x, offset.y);
+  const steps = Math.max(1, Math.ceil(safeDt / MAX_SPRING_SUBSTEP));
+  const subDt = safeDt / steps;
+  let landed = false;
+
+  const posSettledInitially =
     Math.abs(offset.x) < 0.05 &&
     Math.abs(offset.y) < 0.05 &&
-    Math.hypot(velocity.x, velocity.y) < 0.5
-  ) {
+    Math.hypot(velocity.x, velocity.y) < 0.5;
+
+  if (!posSettledInitially) {
+    for (let s = 0; s < steps; s += 1) {
+      velocity.x += (-spring * offset.x - damping * velocity.x) * subDt;
+      velocity.y += (-spring * offset.y - damping * velocity.y) * subDt;
+      offset.x += velocity.x * subDt;
+      offset.y += velocity.y * subDt;
+    }
+
+    const nextDist = Math.hypot(offset.x, offset.y);
+    const nextSpeed = Math.hypot(velocity.x, velocity.y);
+
+    // Detect crisp spring landing impact to trigger a tactile elastic scale pulse + CSS spring ring
+    if (prevDist > 12 && nextDist <= 12 && settleFlash < 0.2) {
+      settleFlash = 1;
+      scaleVel -= Math.min(2.6, nextSpeed * 0.0022);
+      landed = true;
+    }
+
+    if (Math.abs(offset.x) < 0.06 && Math.abs(offset.y) < 0.06 && nextSpeed < 0.6) {
+      offset.x = 0;
+      offset.y = 0;
+      velocity.x = 0;
+      velocity.y = 0;
+    }
+  } else {
     offset.x = 0;
     offset.y = 0;
     velocity.x = 0;
     velocity.y = 0;
-    const wasReturning = Boolean(glyph.returning);
-    glyph.returning = false;
-    return { moving: false, returningDone: wasReturning };
   }
 
-  velocity.x += (-spring * offset.x - damping * velocity.x) * dt;
-  velocity.y += (-spring * offset.y - damping * velocity.y) * dt;
-  offset.x += velocity.x * dt;
-  offset.y += velocity.y * dt;
-  return { moving: true, returningDone: false };
+  // Secondary spring for smooth scale rebound + tilt leveling back to rest
+  for (let s = 0; s < steps; s += 1) {
+    scaleVel += (-SCALE_SPRING * (scale - 1) - SCALE_DAMPING * scaleVel) * subDt;
+    scale += scaleVel * subDt;
+  }
+  scale = Math.max(0.86, Math.min(1.16, scale));
+  if (Math.abs(scale - 1) < 0.001 && Math.abs(scaleVel) < 0.01) {
+    scale = 1;
+    scaleVel = 0;
+  }
+
+  const targetRot = Math.max(-0.14, Math.min(0.14, velocity.x * 0.00014));
+  rotation = approachValue(rotation, targetRot, safeDt, 0.06);
+  if (Math.abs(rotation) < 0.0008 && Math.abs(velocity.x) < 0.6) {
+    rotation = 0;
+  }
+
+  glyph.scale = scale;
+  glyph.scaleVelocity = scaleVel;
+  glyph.rotation = rotation;
+  glyph.settleFlash = settleFlash;
+
+  const moving =
+    offset.x !== 0 ||
+    offset.y !== 0 ||
+    velocity.x !== 0 ||
+    velocity.y !== 0 ||
+    scale !== 1 ||
+    scaleVel !== 0 ||
+    rotation !== 0 ||
+    settleFlash > 0.005;
+
+  const wasReturning = Boolean(glyph.returning);
+  if (!moving) glyph.returning = false;
+  return { moving, returningDone: !moving && wasReturning, landed };
 }

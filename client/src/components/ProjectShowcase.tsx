@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, GitBranch, Github, Star } from "lucide-react";
 import { Link } from "wouter";
 import {
@@ -27,9 +27,10 @@ import {
   AtlasOrbStatesStrip,
   AtlasSchemaSummaryCard,
 } from "@/components/AtlasDesignSchema";
-import AtlasCrystalOrb from "@/components/AtlasCrystalOrb";
-import TartarusCombatWidget from "@/components/TartarusCombatWidget";
 import type { AtlasOrbStateId } from "@/lib/atlasSchema";
+
+const AtlasCrystalOrb = lazy(() => import("@/components/AtlasCrystalOrb"));
+const TartarusCombatWidget = lazy(() => import("@/components/TartarusCombatWidget"));
 
 interface ProjectShowcaseProps {
   language: ShowcaseLanguage;
@@ -342,11 +343,23 @@ export default function ProjectShowcase({ language }: ProjectShowcaseProps) {
                     }`}
                   >
                     {chapter.id === "atlas-ai-runtime" ? (
-                      <AtlasCrystalOrb
-                        stateId={atlasOrbState}
-                        onSelectState={setAtlasOrbState}
-                        variant="showcase"
-                      />
+                      <Suspense
+                        fallback={
+                          <div
+                            className="dossier-chapter__fallback dossier-chapter__fallback--atlas"
+                            aria-busy="true"
+                          >
+                            <span>01</span>
+                            <strong>ATLAS</strong>
+                          </div>
+                        }
+                      >
+                        <AtlasCrystalOrb
+                          stateId={atlasOrbState}
+                          onSelectState={setAtlasOrbState}
+                          variant="showcase"
+                        />
+                      </Suspense>
                     ) : imageFailed ? (
                       <div
                         className={`dossier-chapter__fallback dossier-chapter__fallback--${chapter.projectSlug}`}
@@ -408,11 +421,13 @@ export default function ProjectShowcase({ language }: ProjectShowcaseProps) {
         </aside>
       </div>
       {combatModalOpen && (
-        <TartarusCombatWidget
-          language={language}
-          variant="modal"
-          onClose={() => setCombatModalOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <TartarusCombatWidget
+            language={language}
+            variant="modal"
+            onClose={() => setCombatModalOpen(false)}
+          />
+        </Suspense>
       )}
     </section>
   );

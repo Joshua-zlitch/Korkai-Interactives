@@ -4,12 +4,62 @@
   height: 100%;
   touch-action: pan-y;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tech-text[data-dragging="true"] {
+  touch-action: none;
 }
 
 .tech-text-canvas {
   display: block;
   width: 100%;
   height: 100%;
+  will-change: transform;
+  transition: filter 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tech-text[data-snapping="true"] .tech-text-canvas {
+  filter: drop-shadow(0 0 10px rgba(236, 115, 84, 0.14));
+}
+
+.tech-text-snap-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
+}
+
+.tech-text-snap-ring {
+  position: absolute;
+  border: 1px solid var(--snap-accent, #ec7354);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--snap-accent, #ec7354) 36%, transparent);
+  pointer-events: none;
+  will-change: transform, opacity;
+  transform-origin: center center;
+  animation: tech-text-snap-spring 520ms cubic-bezier(0.22, 1.45, 0.36, 1) forwards;
+}
+
+@keyframes tech-text-snap-spring {
+  0% {
+    opacity: 0.92;
+    transform: scale(1.22);
+  }
+  42% {
+    opacity: 0.72;
+    transform: scale(0.94);
+  }
+  72% {
+    opacity: 0.38;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
 }
 
 .tech-text-overlay-canvas {
@@ -19,4 +69,12 @@
   width: 100vw;
   height: 100vh;
   pointer-events: none;
+  will-change: contents;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tech-text-snap-ring {
+    animation: none;
+    opacity: 0;
+  }
 }

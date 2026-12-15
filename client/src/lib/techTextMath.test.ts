@@ -28,7 +28,7 @@ test('findGlyphAtPoint locates displaced glyphs far outside the original word st
   assert.equal(findGlyphAtPoint(glyphs, 490, 250, bounds, false), -1);
 });
 
-test('stepGlyphMotion allows unbounded drag and elastically bounces back with overshoot on release', () => {
+test('stepGlyphMotion allows unbounded drag with lift/tilt and elastically bounces back with landing pulse on release', () => {
   const glyph = makeGlyph(50, 90, 0, 0);
   const spring = 320;
   const bounce = 0.58;
@@ -40,16 +40,23 @@ test('stepGlyphMotion allows unbounded drag and elastically bounces back with ov
   }
   assert.ok(glyph.offset.x > 380, `expected unbounded dragged x > 380, got ${glyph.offset.x}`);
   assert.ok(glyph.offset.y > 160, `expected unbounded dragged y > 160, got ${glyph.offset.y}`);
+  assert.ok((glyph.scale ?? 1) > 1.04, `expected smooth drag lift scale > 1.04, got ${glyph.scale}`);
+  assert.ok(Math.abs(glyph.rotation ?? 0) > 0.01, `expected subtle velocity tilt while dragging`);
 
-  // Release: should spring back, overshoot past 0 (elastic bounce), then settle at (0, 0)
+  // Release: should spring back, trigger landing impact, overshoot past 0, then settle cleanly at rest
   let minX = glyph.offset.x;
-  for (let i = 0; i < 160; i += 1) {
-    stepGlyphMotion(glyph, 0.016, false, 0, 0, spring, damping);
+  let landedTriggered = false;
+  for (let i = 0; i < 180; i += 1) {
+    const res = stepGlyphMotion(glyph, 0.016, false, 0, 0, spring, damping);
+    if (res.landed) landedTriggered = true;
     if (glyph.offset.x < minX) minX = glyph.offset.x;
   }
+  assert.ok(landedTriggered, 'expected snap-back landing pulse trigger when crossing home slot');
   assert.ok(minX < -15, `expected elastic bounce overshoot < -15px, got ${minX}`);
   assert.equal(glyph.offset.x, 0);
   assert.equal(glyph.offset.y, 0);
+  assert.equal(glyph.scale, 1);
+  assert.equal(glyph.rotation, 0);
 });
 
 test('findSwapTargetIndex detects hovered target glyph while excluding dragged glyph', () => {

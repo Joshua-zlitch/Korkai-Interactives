@@ -9,6 +9,7 @@ import {
   stepGlyphMotion,
   swapStyledChars
 } from '@/lib/techTextMath';
+import { computeAdaptiveRenderProfile } from '@/lib/performanceProfile';
 
 import './TechText.css';
 
@@ -76,6 +77,7 @@ const TechText = ({
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const overlayCanvasRef = useRef(null);
+  const snapLayerRef = useRef(null);
   const settingsRef = useRef(null);
   const wakeRef = useRef(() => {});
 
@@ -147,6 +149,8 @@ const TechText = ({
     let overlayHasInk = false;
     let lastDisplacedAttr = '';
     let lastMaxOffsetAttr = '';
+    let lastDraggingAttr = '';
+    let lastSnappingAttr = '';
     let bodyCursorOwned = false;
     let baseText = '';
     let displaySlots = [];
@@ -405,6 +409,53 @@ const TechText = ({
         Math.round((art.left + dx) * dpr - originX),
         Math.round((art.top + dy) * dpr - originY)
       );
+    };
+
+    const blitGlyph = (target, art, glyph, originX, originY, withShadow = false) => {
+      const scale = glyph.scale ?? 1;
+      const rotation = glyph.rotation ?? 0;
+      const needsTransform = Math.abs(scale - 1) > 0.002 || Math.abs(rotation) > 0.001;
+      if (!needsTransform && !withShadow) {
+        blit(target, art, glyph.offset.x, glyph.offset.y, originX, originY);
+        return;
+      }
+      const cx = ((glyph.box.x1 + glyph.box.x2) * 0.5 + glyph.offset.x) * dpr - originX;
+      const cy = ((glyph.box.y1 + glyph.box.y2) * 0.5 + glyph.offset.y) * dpr - originY;
+      const drawX = (art.left + glyph.offset.x) * dpr - originX - cx;
+      const drawY = (art.top + glyph.offset.y) * dpr - originY - cy;
+      target.save();
+      target.translate(cx, cy);
+      if (Math.abs(rotation) > 0.001) target.rotate(rotation);
+      if (Math.abs(scale - 1) > 0.002) target.scale(scale, scale);
+      if (withShadow && scale > 1.015) {
+        target.shadowColor = 'rgba(0, 0, 0, 0.36)';
+        target.shadowBlur = 14 * dpr;
+        target.shadowOffsetY = 6 * dpr;
+      }
+      target.drawImage(art.image, Math.round(drawX), Math.round(drawY));
+      target.restore();
+    };
+
+    const spawnSnapSpringRing = (glyph, accent) => {
+      const layer = snapLayerRef.current;
+      if (!layer || reducedMotion) return;
+      const ring = document.createElement('span');
+      ring.className = 'tech-text-snap-ring';
+      const pad = 6;
+      ring.style.left = `${Math.round(glyph.box.x1 - pad)}px`;
+      ring.style.top = `${Math.round(glyph.box.y1 - pad)}px`;
+      ring.style.width = `${Math.round(glyph.box.x2 - glyph.box.x1 + pad * 2)}px`;
+      ring.style.height = `${Math.round(glyph.box.y2 - glyph.box.y1 + pad * 2)}px`;
+      ring.style.setProperty('--snap-accent', accent);
+      layer.appendChild(ring);
+      let removed = false;
+      const cleanup = () => {
+        if (removed) return;
+        removed = true;
+        ring.remove();
+      };
+      ring.addEventListener('animationend', cleanup, { once: true });
+      window.setTimeout(cleanup, 620);
     };
 
     const drawReveal = s => {
@@ -782,7 +833,13 @@ const TechText = ({
         sizeDirty = false;
         width = Math.max(1, container.clientWidth);
         height = Math.max(1, container.clientHeight);
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const profile = computeAdaptiveRenderProfile({
+          viewportWidth: window.innerWidth,
+          devicePixelRatio: window.devicePixelRatio || 1,
+          hardwareConcurrency: navigator.hardwareConcurrency,
+          prefersReducedMotion: reducedMotion
+        });
+        dpr = profile.dpr;
         const pixelWidth = Math.round(width * dpr);
         const pixelHeight = Math.round(height * dpr);
         if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
@@ -847,6 +904,7 @@ const TechText = ({
           damping
         );
         if (res.moving) moving = true;
+        if (res.landed) spawnSnapSpringRing(glyph, accent);
         const dist = Math.hypot(glyph.offset.x, glyph.offset.y);
         if (dist > 1) {
           displacedCount += 1;
@@ -863,6 +921,16 @@ const TechText = ({
       if (maxOffsetAttr !== lastMaxOffsetAttr) {
         lastMaxOffsetAttr = maxOffsetAttr;
         container.dataset.maxOffset = maxOffsetAttr;
+      }
+      const draggingAttr = dragging >= 0 ? 'true' : 'false';
+      if (draggingAttr !== lastDraggingAttr) {
+        lastDraggingAttr = draggingAttr;
+        container.dataset.dragging = draggingAttr;
+      }
+      const snappingAttr = dragging < 0 && displacedCount > 0 ? 'true' : 'false';
+      if (snappingAttr !== lastSnappingAttr) {
+        lastSnappingAttr = snappingAttr;
+        container.dataset.snapping = snappingAttr;
       }
 
       let typing = -1;
@@ -995,11 +1063,11 @@ const TechText = ({
           const oy = -overlayRect.top * dpr;
           if (glyph.outline < 0.999) {
             overlayCtx.globalAlpha = (1 - glyph.outline) * glyph.shown;
-            blit(overlayCtx, glyph.fill, glyph.offset.x, glyph.offset.y, ox, oy);
+            blitGlyph(overlayCtx, glyph.fill, glyph, ox, oy, true);
           }
           if (glyph.outline > 0.001) {
             overlayCtx.globalAlpha = glyph.outline * glyph.shown;
-            blit(overlayCtx, glyph.dashes, glyph.offset.x, glyph.offset.y, ox, oy);
+            blitGlyph(overlayCtx, glyph.dashes, glyph, ox, oy, false);
           }
           overlayCtx.globalAlpha = 1;
           return;
@@ -1007,11 +1075,11 @@ const TechText = ({
 
         if (glyph.outline < 0.999) {
           ctx.globalAlpha = (1 - glyph.outline) * glyph.shown;
-          blit(ctx, glyph.fill, glyph.offset.x, glyph.offset.y, 0, 0);
+          blitGlyph(ctx, glyph.fill, glyph, 0, 0, false);
         }
         if (glyph.outline > 0.001) {
           ctx.globalAlpha = glyph.outline * glyph.shown;
-          blit(ctx, glyph.dashes, glyph.offset.x, glyph.offset.y, 0, 0);
+          blitGlyph(ctx, glyph.dashes, glyph, 0, 0, false);
         }
         ctx.globalAlpha = 1;
       });
@@ -1414,6 +1482,7 @@ const TechText = ({
   return (
     <div ref={containerRef} className={`tech-text ${className}`.trim()} style={style} role="img" aria-label={text}>
       <canvas ref={canvasRef} className="tech-text-canvas" />
+      <span ref={snapLayerRef} className="tech-text-snap-layer" aria-hidden="true" />
       {overlayPortal}
     </div>
   );

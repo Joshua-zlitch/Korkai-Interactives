@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import AeroShards, { type AeroShardsProps } from "@/components/AeroShards";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import type { AeroShardsProps } from "@/components/AeroShards";
 import {
   AERO_CAMERA,
   AERO_DEPTHS,
@@ -18,6 +18,9 @@ import {
   type RgbColor,
   smootherstep,
 } from "@/lib/aeroShardsMath";
+import { computeAdaptiveRenderProfile } from "@/lib/performanceProfile";
+
+const LazyAeroShards = lazy(() => import("@/components/AeroShards"));
 
 interface FallbackCanvasProps {
   shardColor: string;
@@ -99,19 +102,33 @@ function AeroShardsCanvasFallback({
     const coralGlowSprite = createGlowSprite(accentRgb);
     const goldGlowSprite = createGlowSprite(GOLD_RGB);
 
-    const shardCount = Math.min(count, FALLBACK_SHARD_CAP);
+    const reducedMotion = () =>
+      typeof window !== "undefined" &&
+      (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+
+    const getProfile = () =>
+      computeAdaptiveRenderProfile({
+        viewportWidth: typeof window !== "undefined" ? window.innerWidth : 1280,
+        devicePixelRatio: typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
+        hardwareConcurrency: typeof navigator !== "undefined" ? navigator.hardwareConcurrency : undefined,
+        prefersReducedMotion: reducedMotion(),
+      });
+
+    let profile = getProfile();
+    const shardCount = Math.min(count, profile.fallbackShardCap, FALLBACK_SHARD_CAP);
     const shards = generateFallbackShards(shardCount, 1337);
     const travel = new Float64Array(AERO_DEPTHS.length);
     const rings: PulseRing[] = [];
 
     let width = Math.max(1, container.clientWidth);
     let height = Math.max(1, container.clientHeight);
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = profile.dpr;
 
     const resize = () => {
+      profile = getProfile();
       width = Math.max(1, container.clientWidth);
       height = Math.max(1, container.clientHeight);
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = profile.dpr;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
     };
@@ -121,10 +138,35 @@ function AeroShardsCanvasFallback({
     ro.observe(container);
 
     let visible = true;
+    let raf = 0;
+    let last = 0;
+    let startLoop = () => {};
+    const stopLoop = () => {
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      last = 0;
+    };
+
     const io = new IntersectionObserver((entries) => {
       visible = entries.some((entry) => entry.isIntersecting);
+      if (visible && !document.hidden) {
+        startLoop();
+      } else {
+        stopLoop();
+      }
     });
     io.observe(container);
+
+    const onVisibilityChange = () => {
+      if (visible && !document.hidden) {
+        startLoop();
+      } else {
+        stopLoop();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     const pointer = { x: 0.5, y: 0.5, inside: false, presence: 0 };
     const camera = { yaw: 0, pitch: 0 };
@@ -135,13 +177,7 @@ function AeroShardsCanvasFallback({
     let gatherX = 0;
     let gatherY = 0;
     let clock = 0;
-    let last = 0;
     let pulseCounter = 0;
-    let raf = 0;
-
-    const reducedMotion = () =>
-      typeof window !== "undefined" &&
-      (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
 
     const localCoords = (event: PointerEvent) => {
       const rect = container.getBoundingClientRect();
@@ -269,12 +305,14 @@ function AeroShardsCanvasFallback({
     };
 
     const renderFrame = (now: number) => {
-      raf = requestAnimationFrame(renderFrame);
+      raf = 0;
       if (!visible || document.hidden) {
-        last = now;
+        last = 0;
         return;
       }
-      if (last && now - last < FRAME_INTERVAL_MS) return;
+      raf = requestAnimationFrame(renderFrame);
+      const frameBudget = profile.frameIntervalMs || FRAME_INTERVAL_MS;
+      if (last && now - last < frameBudget) return;
       const dt = last ? Math.min((now - last) / 1000, 0.05) : 0.016;
       last = now;
       const reduced = reducedMotion();
@@ -549,8 +587,8 @@ function AeroShardsCanvasFallback({
             0.94
           );
 
-          // Selective crisp additive bloom halo only on peak-glint crystals (attenuated behind left text)
-          if (glowFactor > 0.15 && level <= 2 && (highlight > 0.66 || shard.flash > 0.22) && pixelSize > 10) {
+          // Selective crisp additive bloom halo only on peak-glint crystals (disabled on mobile for battery/FPS)
+          if (profile.enableBloomHalos && glowFactor > 0.15 && level <= 2 && (highlight > 0.66 || shard.flash > 0.22) && pixelSize > 10) {
             const haloSprite =
               goldFactor > 0.25 ? goldGlowSprite : shard.tint < 0.42 ? coralGlowSprite : tealGlowSprite;
             if (haloSprite) {
@@ -634,7 +672,7 @@ function AeroShardsCanvasFallback({
           ctx.restore();
 
           // Sharp 4-point diamond glint flash on peak foreground/mid specular hits
-          if (level <= 1 && highlight > 0.8 && pixelSize > 13 && glowFactor > 0.2) {
+          if (profile.enableSparkGlints && level <= 1 && highlight > 0.8 && pixelSize > 13 && glowFactor > 0.2) {
             const sparkSize = Math.min(18, pixelSize * (0.34 + highlight * 0.2));
             const sparkAlpha = clamp((highlight - 0.76) * 2.4 * depthFade * textZoneAttenuation, 0, 0.85);
             ctx.save();
@@ -686,12 +724,19 @@ function AeroShardsCanvasFallback({
       ctx.restore();
     };
 
-    raf = requestAnimationFrame(renderFrame);
+    startLoop = () => {
+      if (!raf && visible && !document.hidden) {
+        last = 0;
+        raf = requestAnimationFrame(renderFrame);
+      }
+    };
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(raf);
+      stopLoop();
       ro.disconnect();
       io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);
@@ -731,12 +776,20 @@ export default function HeroAeroShards(props: Partial<AeroShardsProps>) {
     setUseFallback(true);
   }, []);
 
+  const initialProfile = computeAdaptiveRenderProfile({
+    viewportWidth: typeof window !== "undefined" ? window.innerWidth : 1280,
+    devicePixelRatio: typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
+    hardwareConcurrency: typeof navigator !== "undefined" ? navigator.hardwareConcurrency : undefined,
+    prefersReducedMotion:
+      typeof window !== "undefined" && (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false),
+  });
+
   const shardColor = props.shardColor ?? "#54D4B6";
   const accentColor = props.accentColor ?? "#FF6E44";
   const placement = props.placement ?? "full";
   const material = props.material ?? "glass";
   const markers = props.markers ?? "plus";
-  const count = props.count ?? 2600;
+  const count = props.count ?? initialProfile.webGpuShardCount;
   const shardSize = props.shardSize ?? 1.48;
   const spread = props.spread ?? 1.4;
   const twist = props.twist ?? 1.15;
@@ -757,6 +810,7 @@ export default function HeroAeroShards(props: Partial<AeroShardsProps>) {
       className="hero-aero-shards"
       data-testid="hero-aero-shards"
       data-aero-mode={useFallback ? "fallback" : "webgpu"}
+      data-device-tier={initialProfile.tier}
       data-pulse-count={pulseCount}
       aria-hidden="true"
     >
@@ -780,30 +834,32 @@ export default function HeroAeroShards(props: Partial<AeroShardsProps>) {
           onPulseChange={setPulseCount}
         />
       ) : (
-        <AeroShards
-          shardColor={shardColor}
-          accentColor={accentColor}
-          backgroundColor="transparent"
-          placement={placement}
-          material={material}
-          markers={markers}
-          count={count}
-          shardSize={shardSize}
-          spread={spread}
-          twist={twist}
-          billow={billow}
-          speed={speed}
-          scale={scale}
-          depthOfField={depthOfField}
-          glow={glow}
-          grain={grain}
-          vignette={vignette}
-          parallax={parallax}
-          mouseInteraction={mouseInteraction}
-          pulseOnClick={pulseOnClick}
-          holdToGather={holdToGather}
-          onError={handleWebGpuError}
-        />
+        <Suspense fallback={null}>
+          <LazyAeroShards
+            shardColor={shardColor}
+            accentColor={accentColor}
+            backgroundColor="transparent"
+            placement={placement}
+            material={material}
+            markers={markers}
+            count={count}
+            shardSize={shardSize}
+            spread={spread}
+            twist={twist}
+            billow={billow}
+            speed={speed}
+            scale={scale}
+            depthOfField={depthOfField}
+            glow={glow}
+            grain={grain}
+            vignette={vignette}
+            parallax={parallax}
+            mouseInteraction={mouseInteraction}
+            pulseOnClick={pulseOnClick}
+            holdToGather={holdToGather}
+            onError={handleWebGpuError}
+          />
+        </Suspense>
       )}
     </div>
   );
