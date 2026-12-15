@@ -32,20 +32,21 @@ export const projects: Project[] = [
     name: "ATLAS",
     tamilName: "அட்லஸ்",
     description:
-      "An AI companion built to work alongside you like Jarvis and TARS. Engineered as a hardened Electron 34 + React 19 desktop runtime with local LLM abstraction, memory intelligence, Guardian monitoring, and privacy controls.",
+      "An AI companion built to work alongside you like Jarvis and TARS. Engineered as a hardened Electron 34 + React 19 desktop runtime with an OKLCH smoked-glass design system (Sora + Manrope), 5-state Orb visualizer, local LLM abstraction, memory intelligence, and Guardian monitoring.",
     tamilDescription:
-      "Jarvis மற்றும் TARS போன்று உங்களுடன் இணைந்து செயல்படும் AI துணைவர். Electron 34, React 19, உள்ளூர் LLM கட்டமைப்பு, நினைவக நுண்ணறிவு மற்றும் தனியுரிமைக் கட்டுப்பாடுகளுடன் உருவாக்கப்பட்டது.",
-    tags: ["ELECTRON 34", "REACT 19", "TANSTACK ROUTER", "LOCAL LLM", "VITEST 80/80"],
+      "Jarvis மற்றும் TARS போன்று உங்களுடன் இணைந்து செயல்படும் AI துணைவர். Electron 34, React 19, OKLCH கண்ணாடி வடிவமைப்பு, 5-நிலை Orb, உள்ளூர் LLM கட்டமைப்பு மற்றும் கார்டியன் கண்காணிப்புடன் உருவாக்கப்பட்டது.",
+    tags: ["ELECTRON 34", "OKLCH GLASS UI", "5-STATE ORB", "SORA + MANROPE", "VITEST 80/80"],
     visual: "atlas",
-    previewImage: "/assets/showcase/atlas-entity.jpg",
-    previewAlt: "ATLAS AI desktop companion core study",
+    previewImage: "/assets/showcase/atlas-orb-sanctum.jpg",
+    previewAlt:
+      "ATLAS smoked-obsidian glass AI companion Orb with luminous ice-blue capsule eyes and electric cobalt Saturn orbital rings",
     status: "RELEASE v0.1.0  /  WINDOWS x64",
     tamilStatus: "வெளியீடு v0.1.0  /  WINDOWS x64",
     badgeText: "80/80 TESTS",
     tamilBadgeText: "80/80 சோதனைகள்",
     repositoryUrl: "https://github.com/Joshua-zlitch/Atlas-Remake",
     repositoryDescription:
-      "An AI companion that works with you just like Jarvis and Tars — Electron Main + Preload sandboxed runtime with AI-01–09 and AT-01–17 modules.",
+      "An AI companion that works with you just like Jarvis and Tars — OKLCH glass UI (Sora + Manrope), 5-state Orb (orb.png), UX-01–04 contracts, and Electron Main + Preload sandboxed AI-01–09 and AT-01–17 modules.",
     repositoryLanguage: "TypeScript",
     repositoryBranch: "main",
     repoData: {
@@ -61,7 +62,7 @@ export const projects: Project[] = [
       forks: 0,
       pushedAt: "2026-10-31T17:29:38Z",
       releaseTag: "v0.1.0",
-      validationSummary: "15 test files · 80/80 passed · Windows x64 NSIS",
+      validationSummary: "Sora + Manrope · OKLCH Glass UI · 15 test files (80/80 passed) · Windows x64 NSIS",
       languages: calculateLanguageBreakdown({
         TypeScript: 454329,
         CSS: 8441,

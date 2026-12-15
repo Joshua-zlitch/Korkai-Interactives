@@ -23,6 +23,11 @@ import {
   TartarusPantheonStrip,
   TartarusSchemaSummaryCard,
 } from "@/components/TartarusDesignSchema";
+import {
+  AtlasOrbStatesStrip,
+  AtlasSchemaSummaryCard,
+} from "@/components/AtlasDesignSchema";
+import TartarusCombatWidget from "@/components/TartarusCombatWidget";
 
 interface ProjectShowcaseProps {
   language: ShowcaseLanguage;
@@ -49,6 +54,7 @@ const copy = {
     explore: "Open dossier",
     source: "Repository",
     designBoard: "Design board",
+    playArena: "Play combat demo",
   },
   ta: {
     kicker: "02 / ஆழமான பார்வை",
@@ -61,6 +67,7 @@ const copy = {
     explore: "முழு விவரம்",
     source: "மூலக் குறியீடு",
     designBoard: "வடிவமைப்புப் பலகை",
+    playArena: "விளையாடிப் பார்க்க",
   },
 } as const;
 
@@ -69,6 +76,7 @@ export default function ProjectShowcase({ language }: ProjectShowcaseProps) {
   const repoMap = useGitHubRepos();
   const [activeChapter, setActiveChapter] = useState<string>(SHOWCASE_CHAPTERS[0].id);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [combatModalOpen, setCombatModalOpen] = useState(false);
   const chapterRefs = useRef<Record<string, HTMLElement | null>>({});
   const lockScrollSpyUntilRef = useRef<number>(0);
 
@@ -252,6 +260,14 @@ export default function ProjectShowcase({ language }: ProjectShowcaseProps) {
                       </div>
                     )}
 
+                    {chapter.id === "atlas-ai-runtime" && (
+                      <AtlasOrbStatesStrip language={language} />
+                    )}
+
+                    {chapter.id === "atlas-desktop-shell" && (
+                      <AtlasSchemaSummaryCard language={language} />
+                    )}
+
                     {chapter.id === "tartarus-arena" && (
                       <TartarusPantheonStrip language={language} />
                     )}
@@ -287,6 +303,17 @@ export default function ProjectShowcase({ language }: ProjectShowcaseProps) {
                           <span lang={language}>{text.designBoard}</span>
                           <ArrowUpRight size={14} aria-hidden="true" />
                         </a>
+                      )}
+                      {chapter.id === "tartarus-arena" && (
+                        <button
+                          type="button"
+                          className="dossier-chapter__link dossier-chapter__link--muted dossier-chapter__link--button"
+                          onClick={() => setCombatModalOpen(true)}
+                          data-testid="open-tartarus-combat-modal"
+                        >
+                          <span lang={language}>{text.playArena}</span>
+                          <ArrowUpRight size={14} aria-hidden="true" />
+                        </button>
                       )}
                       {chapter.repositoryUrl && (
                         <a
@@ -363,6 +390,13 @@ export default function ProjectShowcase({ language }: ProjectShowcaseProps) {
           </div>
         </aside>
       </div>
+      {combatModalOpen && (
+        <TartarusCombatWidget
+          language={language}
+          variant="modal"
+          onClose={() => setCombatModalOpen(false)}
+        />
+      )}
     </section>
   );
 }

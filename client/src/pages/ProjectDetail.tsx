@@ -5,7 +5,9 @@ import FadeContent from "@/components/FadeContent";
 import { useGitHubRepos } from "@/hooks/useGitHubRepos";
 import { formatRepoDate } from "@/lib/githubRepos";
 import { projects } from "@/lib/projects";
+import { AtlasFullDesignSchema } from "@/components/AtlasDesignSchema";
 import { TartarusFullDesignSchema } from "@/components/TartarusDesignSchema";
+import TartarusCombatWidget from "@/components/TartarusCombatWidget";
 import NotFound from "@/pages/NotFound";
 
 export default function ProjectDetail({ params }: RouteComponentProps<{ slug: string }>) {
@@ -86,6 +88,15 @@ export default function ProjectDetail({ params }: RouteComponentProps<{ slug: st
                   <span>OPEN {liveRepo.fullName}</span>
                   <ArrowUpRight size={15} aria-hidden="true" />
                 </a>
+                {project.slug === "tartarus" && (
+                  <a
+                    href="#tartarus-combat-arena"
+                    className="project-detail__action project-detail__action--repo"
+                  >
+                    <span>PLAY PANTHEON ARENA</span>
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
+                )}
                 <Link
                   href="/#project-dossier"
                   className="project-detail__action project-detail__action--repo"
@@ -224,15 +235,36 @@ export default function ProjectDetail({ params }: RouteComponentProps<{ slug: st
         </FadeContent>
       )}
 
-      {project.slug === "tartarus" && (
+      {project.slug === "atlas" && (
         <FadeContent
           effect="mist"
           duration={1.5}
           ease="power2.out"
           threshold={0.08}
         >
-          <TartarusFullDesignSchema />
+          <AtlasFullDesignSchema />
         </FadeContent>
+      )}
+
+      {project.slug === "tartarus" && (
+        <>
+          <FadeContent
+            effect="mist"
+            duration={1.3}
+            ease="power2.out"
+            threshold={0.05}
+          >
+            <TartarusCombatWidget language="en" variant="embedded" />
+          </FadeContent>
+          <FadeContent
+            effect="mist"
+            duration={1.5}
+            ease="power2.out"
+            threshold={0.08}
+          >
+            <TartarusFullDesignSchema />
+          </FadeContent>
+        </>
       )}
 
       {liveRepo && liveRepo.subsystems.length > 0 && (
