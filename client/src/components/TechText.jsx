@@ -1,6 +1,14 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  computeSwapSpringOffset,
+  findGlyphAtPoint,
+  findSwapTargetIndex,
+  stepGlyphMotion,
+  swapStyledChars
+} from '@/lib/techTextMath';
 
 import './TechText.css';
 
@@ -10,6 +18,7 @@ const SPRING = 320;
 const INHERIT = /^(currentcolor|inherit)$/i;
 const INTRO_DELAY = 0.15;
 const KICK_DECAY = 0.62;
+const swapRegistry = new Set();
 
 const approach = (current, target, dt, seconds) => current + (target - current) * (1 - Math.exp(-dt / seconds));
 
@@ -53,6 +62,7 @@ const TechText = ({
   selection = true,
   labels = true,
   draggable = true,
+  freeDrag = false,
   bounce = 0.4,
   sweep = true,
   speed = 1,
@@ -65,6 +75,7 @@ const TechText = ({
 }) => {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
+  const overlayCanvasRef = useRef(null);
   const settingsRef = useRef(null);
   const wakeRef = useRef(() => {});
 
@@ -89,6 +100,7 @@ const TechText = ({
       selection,
       labels,
       draggable,
+      freeDrag,
       bounce,
       sweep,
       speed,
@@ -132,9 +144,18 @@ const TechText = ({
     let introducing = false;
     let fontsReady = !document.fonts;
     let guideAlpha = 0;
+    let overlayHasInk = false;
+    let lastDisplacedAttr = '';
+    let lastMaxOffsetAttr = '';
+    let bodyCursorOwned = false;
+    let baseText = '';
+    let displaySlots = [];
+    let swapCount = 0;
+    let swapHighlightIndex = -1;
+    let activeSwapTarget = null;
     const kicks = [];
     const press = { x: 0, y: 0, time: 0, index: -1 };
-    const pointer = { x: 0, y: 0, inside: false };
+    const pointer = { x: 0, y: 0, clientX: 0, clientY: 0, inside: false };
     const grab = { x: 0, y: 0 };
     const lens = { x: 0, y: 0 };
     const frame = { x1: 0, y1: 0, x2: 0, y2: 0, alpha: 0, index: -1 };
@@ -198,9 +219,36 @@ const TechText = ({
       return { image, left, top };
     };
 
+    const getSlotsText = slots => slots.map(slot => slot.char).join('');
+
+    const syncDisplayMeta = (slots, defaultInk) => {
+      const textValue = getSlotsText(slots);
+      container.dataset.currentText = textValue;
+      container.dataset.swapCount = String(swapCount);
+      container.dataset.glyphColors = slots
+        .filter(slot => slot.char.trim())
+        .map(slot => slot.ink || defaultInk)
+        .join(',');
+      container.setAttribute('aria-label', textValue);
+      return textValue;
+    };
+
+    const syncDisplaySlots = (s, defaultInk) => {
+      if (s.text !== baseText) {
+        baseText = s.text;
+        displaySlots = Array.from(s.text).map(char => ({ char, ink: null }));
+        syncDisplayMeta(displaySlots, defaultInk);
+      }
+      return displaySlots;
+    };
+
     const ensureLayout = (s, ink) => {
+      const slots = syncDisplaySlots(s, ink);
+      const activeText = getSlotsText(slots);
+      const colorSig = slots.map(slot => slot.ink || '').join(',');
       const key = [
-        s.text,
+        activeText,
+        colorSig,
         family(s),
         s.fontWeight,
         s.fontSize,
@@ -220,12 +268,12 @@ const TechText = ({
       const wanted = fontFor(s, 64);
       if (document.fonts && wanted !== requestedFont) {
         requestedFont = wanted;
-        document.fonts.load(wanted, s.text).then(invalidateLayout, invalidateLayout);
+        document.fonts.load(wanted, activeText).then(invalidateLayout, invalidateLayout);
       }
 
       const probe = scratchCtx;
       setFont(probe, s, s.fontSize);
-      let m = probe.measureText(s.text);
+      let m = probe.measureText(activeText);
       const fit = Math.min(
         1,
         (width * 0.9) / Math.max(m.actualBoundingBoxLeft + m.actualBoundingBoxRight, 1),
@@ -233,7 +281,7 @@ const TechText = ({
       );
       const size = s.fontSize * fit;
       setFont(probe, s, size);
-      m = probe.measureText(s.text);
+      m = probe.measureText(activeText);
       const inkWidth = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
       const inkHeight = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
       const margin = width * 0.05;
@@ -272,15 +320,16 @@ const TechText = ({
       };
       word = next;
 
-      const chars = Array.from(s.text);
       const previous = glyphs;
       glyphs = [];
       let prefix = '';
-      chars.forEach((char, i) => {
+      slots.forEach((slot, i) => {
+        const char = slot.char;
         prefix += char;
         const own = probe.measureText(char);
         const gx = x + probe.measureText(prefix).width - own.width;
         if (!char.trim()) return;
+        const glyphInk = slot.ink || ink;
         const base = {
           char,
           x: gx,
@@ -292,18 +341,20 @@ const TechText = ({
           }
         };
         const kept = previous[glyphs.length];
-        const sameGlyph = kept?.char === char && kept.index === i;
+        const sameGlyph = kept?.char === char && kept.index === i && kept.ink === glyphInk;
         glyphs.push({
           ...base,
+          ink: glyphInk,
           offset: sameGlyph ? kept.offset : { x: 0, y: 0 },
           velocity: sameGlyph ? kept.velocity : { x: 0, y: 0 },
+          returning: sameGlyph ? Boolean(kept.returning) : false,
           outline: sameGlyph ? kept.outline : 0,
           shown: sameGlyph ? kept.shown : 1,
           cells: null,
           assembled: 0,
           index: i,
-          fill: sprite(s, next, base, false, ink),
-          dashes: sprite(s, next, base, true, ink)
+          fill: sprite(s, next, base, false, glyphInk),
+          dashes: sprite(s, next, base, true, glyphInk)
         });
       });
       if (dragging >= 0 && glyphs[dragging]?.index !== previous[dragging]?.index) dragging = -1;
@@ -312,19 +363,23 @@ const TechText = ({
     };
 
     const glyphAt = (x, y) => {
-      if (!word || y < word.top - 24 || y > word.bottom + 24) return -1;
-      let best = -1;
-      let bestDistance = Infinity;
-      glyphs.forEach((glyph, i) => {
-        const x1 = glyph.box.x1 + glyph.offset.x;
-        const x2 = glyph.box.x2 + glyph.offset.x;
-        const d = x < x1 ? x1 - x : x > x2 ? x - x2 : 0;
-        if (d < bestDistance) {
-          bestDistance = d;
-          best = i;
-        }
-      });
-      return bestDistance < 28 ? best : -1;
+      const allowUnbounded = Boolean(settingsRef.current?.freeDrag);
+      return findGlyphAtPoint(glyphs, x, y, word, allowUnbounded);
+    };
+
+    const displacedGlyphAt = (x, y) => {
+      if (!word || !settingsRef.current?.freeDrag) return -1;
+      const pad = 16;
+      for (let i = glyphs.length - 1; i >= 0; i -= 1) {
+        const glyph = glyphs[i];
+        if (Math.hypot(glyph.offset.x, glyph.offset.y) <= 1) continue;
+        const x1 = glyph.box.x1 + glyph.offset.x - pad;
+        const x2 = glyph.box.x2 + glyph.offset.x + pad;
+        const y1 = glyph.box.y1 + glyph.offset.y - pad;
+        const y2 = glyph.box.y2 + glyph.offset.y + pad;
+        if (x >= x1 && x <= x2 && y >= y1 && y <= y2) return i;
+      }
+      return -1;
     };
 
     const falloff = (target, cx, cy, radius, strength, softness) => {
@@ -398,15 +453,15 @@ const TechText = ({
       return [frame.x1, frame.y2 - d, -1, 0];
     };
 
-    const drawSpecks = (s, a, accent) => {
+    const drawSpecks = (targetCtx, s, a, accent) => {
       const w = frame.x2 - frame.x1;
       const h = frame.y2 - frame.y1;
       if (w < 2 || h < 2) return;
       const perimeter = 2 * (w + h);
       const seed = frame.index + 1;
       const grid = 3;
-      ctx.fillStyle = accent;
-      ctx.strokeStyle = accent;
+      targetCtx.fillStyle = accent;
+      targetCtx.strokeStyle = accent;
 
       for (let k = 0; k < s.specks; k++) {
         const period = 0.5 + noise(seed, k, 11) * 1.2;
@@ -426,12 +481,12 @@ const TechText = ({
         const alpha = a * (large ? 0.3 + 0.4 * tone : 0.3 + 0.6 * tone) * blink;
         const left = Math.round(x - size / 2);
         const top = Math.round(y - size / 2);
-        ctx.globalAlpha = alpha;
+        targetCtx.globalAlpha = alpha;
         if (tone < 0.26 || (large && tone < 0.78)) {
-          ctx.strokeRect(left + 0.5, top + 0.5, size, size);
-          if (large && tone > 0.5) ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+          targetCtx.strokeRect(left + 0.5, top + 0.5, size, size);
+          if (large && tone > 0.5) targetCtx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
         } else {
-          ctx.fillRect(left, top, size, size);
+          targetCtx.fillRect(left, top, size, size);
         }
       }
 
@@ -440,14 +495,14 @@ const TechText = ({
         for (let i = 0; i < 4; i++) {
           const [x, y] = perimeterPoint(head - i * 6, w, h);
           const size = i === 0 ? 3 : 2;
-          ctx.globalAlpha = a * [0.95, 0.55, 0.32, 0.16][i];
-          ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
+          targetCtx.globalAlpha = a * [0.95, 0.55, 0.32, 0.16][i];
+          targetCtx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
         }
       }
-      ctx.globalAlpha = 1;
+      targetCtx.globalAlpha = 1;
     };
 
-    const drawFrame = (s, accent) => {
+    const drawFrame = (targetCtx, s, accent, offsetX = 0, offsetY = 0) => {
       const glyph = glyphs[frame.index];
       if (!glyph || frame.alpha < 0.01) return;
       const a = frame.alpha;
@@ -455,60 +510,98 @@ const TechText = ({
       const y1 = crisp(frame.y1);
       const x2 = crisp(frame.x2);
       const y2 = crisp(frame.y2);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = accent;
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 1;
+      targetCtx.setTransform(dpr, 0, 0, dpr, offsetX * dpr, offsetY * dpr);
+      targetCtx.fillStyle = accent;
+      targetCtx.strokeStyle = accent;
+      targetCtx.lineWidth = 1;
 
       const moved = Math.hypot(glyph.offset.x, glyph.offset.y);
       if (moved > 1) {
         const hx = (glyph.box.x1 + glyph.box.x2) / 2;
         const hy = (glyph.box.y1 + glyph.box.y2) / 2;
-        ctx.beginPath();
-        ctx.moveTo(hx, hy);
-        ctx.lineTo(hx + glyph.offset.x, hy + glyph.offset.y);
-        ctx.setLineDash([3, 4]);
-        ctx.globalAlpha = 0.45 * a;
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.beginPath();
-        ctx.rect(Math.round(hx) - 2, Math.round(hy) - 2, 4, 4);
-        ctx.globalAlpha = 0.7 * a;
-        ctx.fill();
+        targetCtx.beginPath();
+        targetCtx.moveTo(hx, hy);
+        targetCtx.lineTo(hx + glyph.offset.x, hy + glyph.offset.y);
+        targetCtx.setLineDash([3, 4]);
+        targetCtx.globalAlpha = 0.45 * a;
+        targetCtx.stroke();
+        targetCtx.setLineDash([]);
+        targetCtx.beginPath();
+        targetCtx.rect(Math.round(hx) - 2, Math.round(hy) - 2, 4, 4);
+        targetCtx.globalAlpha = 0.7 * a;
+        targetCtx.fill();
       }
 
-      ctx.beginPath();
-      ctx.rect(x1, y1, x2 - x1, y2 - y1);
-      ctx.globalAlpha = 0.5 * a;
-      ctx.stroke();
+      targetCtx.beginPath();
+      targetCtx.rect(x1, y1, x2 - x1, y2 - y1);
+      targetCtx.globalAlpha = 0.5 * a;
+      targetCtx.stroke();
 
-      ctx.beginPath();
+      targetCtx.beginPath();
       for (const [cx, cy] of [
         [x1, y1],
         [x2, y1],
         [x2, y2],
         [x1, y2]
       ]) {
-        ctx.rect(Math.round(cx) - 2, Math.round(cy) - 2, 5, 5);
+        targetCtx.rect(Math.round(cx) - 2, Math.round(cy) - 2, 5, 5);
       }
-      ctx.globalAlpha = 0.95 * a;
-      ctx.fill();
-      ctx.globalAlpha = 1;
+      targetCtx.globalAlpha = 0.95 * a;
+      targetCtx.fill();
+      targetCtx.globalAlpha = 1;
 
-      if (s.specks > 0) drawSpecks(s, a, accent);
+      if (s.specks > 0) drawSpecks(targetCtx, s, a, accent);
 
       if (!s.labels) return;
-      ctx.font = LABEL_FONT;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'bottom';
-      ctx.fillStyle = accent;
-      ctx.globalAlpha = 0.62 * a;
-      const label =
+      targetCtx.font = LABEL_FONT;
+      targetCtx.textAlign = 'left';
+      targetCtx.textBaseline = 'bottom';
+      targetCtx.fillStyle = accent;
+      targetCtx.globalAlpha = 0.72 * a;
+      let label =
         moved > 1
           ? `${signed(Math.round(glyph.offset.x))}, ${signed(Math.round(-glyph.offset.y))}`
           : `${glyph.char}  ${Math.round(glyph.box.x2 - glyph.box.x1)} × ${Math.round(glyph.box.y2 - glyph.box.y1)}`;
-      ctx.fillText(label, Math.round(frame.x1), Math.round(frame.y1) - 7);
-      ctx.globalAlpha = 1;
+      if (dragging >= 0 && activeSwapTarget) {
+        const targetChar = activeSwapTarget.instance.getGlyphs()[activeSwapTarget.glyphIndex]?.char;
+        if (targetChar) {
+          label = `SWAP  ${glyph.char} ⇄ ${targetChar}`;
+        }
+      }
+      targetCtx.fillText(label, Math.round(frame.x1), Math.round(frame.y1) - 7);
+      targetCtx.globalAlpha = 1;
+    };
+
+    const drawSwapTargetCue = (targetCtx, accent) => {
+      if (swapHighlightIndex < 0 || swapHighlightIndex >= glyphs.length) return;
+      const g = glyphs[swapHighlightIndex];
+      const pad = 6;
+      const x1 = crisp(g.box.x1 + g.offset.x - pad);
+      const y1 = crisp(g.box.y1 + g.offset.y - pad);
+      const x2 = crisp(g.box.x2 + g.offset.x + pad);
+      const y2 = crisp(g.box.y2 + g.offset.y + pad);
+      const pulseAlpha = 0.65 + 0.3 * Math.sin(pulse * 9);
+      targetCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      targetCtx.strokeStyle = accent;
+      targetCtx.fillStyle = accent;
+      targetCtx.lineWidth = 1.5;
+      targetCtx.setLineDash([4, 3]);
+      targetCtx.globalAlpha = 0.85 * pulseAlpha;
+      targetCtx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      targetCtx.setLineDash([]);
+      targetCtx.globalAlpha = 0.14 * pulseAlpha;
+      targetCtx.fillRect(x1, y1, x2 - x1, y2 - y1);
+      targetCtx.globalAlpha = 0.95;
+      for (const [cx, cy] of [
+        [x1, y1],
+        [x2, y1],
+        [x2, y2],
+        [x1, y2]
+      ]) {
+        targetCtx.fillRect(Math.round(cx) - 2.5, Math.round(cy) - 2.5, 5, 5);
+      }
+      targetCtx.globalAlpha = 1;
+      targetCtx.setTransform(1, 0, 0, 1, 0, 0);
     };
 
     const drawLines = (s, view, accent, alpha, growth) => {
@@ -740,29 +833,37 @@ const TechText = ({
       }
 
       let moving = false;
+      let displacedCount = 0;
+      let maxOffset = 0;
+      const isFree = Boolean(s.freeDrag);
       glyphs.forEach((glyph, i) => {
-        if (i === dragging) {
-          glyph.offset.x = approach(glyph.offset.x, pointer.x - grab.x, dt, 0.03);
-          glyph.offset.y = approach(glyph.offset.y, pointer.y - grab.y, dt, 0.03);
-          glyph.velocity.x = 0;
-          glyph.velocity.y = 0;
-          moving = true;
-          return;
+        const res = stepGlyphMotion(
+          glyph,
+          dt,
+          i === dragging,
+          pointer.x - grab.x,
+          pointer.y - grab.y,
+          SPRING,
+          damping
+        );
+        if (res.moving) moving = true;
+        const dist = Math.hypot(glyph.offset.x, glyph.offset.y);
+        if (dist > 1) {
+          displacedCount += 1;
+          if (dist > maxOffset) maxOffset = dist;
         }
-        const { offset, velocity } = glyph;
-        if (Math.abs(offset.x) < 0.05 && Math.abs(offset.y) < 0.05 && Math.hypot(velocity.x, velocity.y) < 0.5) {
-          offset.x = 0;
-          offset.y = 0;
-          velocity.x = 0;
-          velocity.y = 0;
-          return;
-        }
-        velocity.x += (-SPRING * offset.x - damping * velocity.x) * dt;
-        velocity.y += (-SPRING * offset.y - damping * velocity.y) * dt;
-        offset.x += velocity.x * dt;
-        offset.y += velocity.y * dt;
-        moving = true;
       });
+
+      const displacedAttr = String(displacedCount);
+      if (displacedAttr !== lastDisplacedAttr) {
+        lastDisplacedAttr = displacedAttr;
+        container.dataset.displacedCount = displacedAttr;
+      }
+      const maxOffsetAttr = String(Math.round(maxOffset));
+      if (maxOffsetAttr !== lastMaxOffsetAttr) {
+        lastMaxOffsetAttr = maxOffsetAttr;
+        container.dataset.maxOffset = maxOffsetAttr;
+      }
 
       let typing = -1;
       if (introducing && introKind === 'type') {
@@ -805,9 +906,11 @@ const TechText = ({
           ? introKind === 'type' && (i === typing || (typing >= 0 && i > typing))
             ? 1
             : 0
-          : s.reveal === 'letter' && i === focus && i !== dragging
-            ? 1
-            : 0;
+          : i === swapHighlightIndex
+            ? 0.72
+            : s.reveal === 'letter' && i === focus && i !== dragging
+              ? 1
+              : 0;
         if (introducing && glyph.shown === 0) glyph.outline = target;
         glyph.outline = approach(glyph.outline, target, dt, 0.09);
         if (Math.abs(glyph.outline - target) > 0.002) moving = true;
@@ -822,6 +925,30 @@ const TechText = ({
       if (nextCursor !== cursor) {
         cursor = nextCursor;
         container.style.cursor = nextCursor;
+      }
+
+      const overlayCanvas = isFree ? overlayCanvasRef.current : null;
+      const overlayCtx = overlayCanvas ? overlayCanvas.getContext('2d') : null;
+      const needsOverlay = Boolean(overlayCanvas && overlayCtx && (dragging >= 0 || displacedCount > 0));
+      let overlayRect = null;
+
+      if (overlayCanvas && overlayCtx) {
+        const vw = Math.max(1, window.innerWidth);
+        const vh = Math.max(1, window.innerHeight);
+        const ow = Math.round(vw * dpr);
+        const oh = Math.round(vh * dpr);
+        if (overlayCanvas.width !== ow) overlayCanvas.width = ow;
+        if (overlayCanvas.height !== oh) overlayCanvas.height = oh;
+        if (overlayHasInk || needsOverlay) {
+          overlayCtx.setTransform(1, 0, 0, 1, 0, 0);
+          overlayCtx.globalCompositeOperation = 'source-over';
+          overlayCtx.globalAlpha = 1;
+          overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+          overlayHasInk = false;
+        }
+        if (needsOverlay) {
+          overlayRect = container.getBoundingClientRect();
+        }
       }
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -843,6 +970,7 @@ const TechText = ({
       } else if (guideAlpha > 0.005) {
         drawLines(s, view, accent, guideAlpha * 0.6, () => 1);
       }
+
       glyphs.forEach((glyph, i) => {
         if (introducing && introKind === 'assemble') {
           ensureCells(glyph, view);
@@ -859,6 +987,24 @@ const TechText = ({
           }
         }
         if (glyph.shown < 0.001) return;
+
+        const isDisplaced = Math.hypot(glyph.offset.x, glyph.offset.y) > 0.5 || i === dragging;
+        if (needsOverlay && overlayCtx && overlayRect && isDisplaced) {
+          overlayHasInk = true;
+          const ox = -overlayRect.left * dpr;
+          const oy = -overlayRect.top * dpr;
+          if (glyph.outline < 0.999) {
+            overlayCtx.globalAlpha = (1 - glyph.outline) * glyph.shown;
+            blit(overlayCtx, glyph.fill, glyph.offset.x, glyph.offset.y, ox, oy);
+          }
+          if (glyph.outline > 0.001) {
+            overlayCtx.globalAlpha = glyph.outline * glyph.shown;
+            blit(overlayCtx, glyph.dashes, glyph.offset.x, glyph.offset.y, ox, oy);
+          }
+          overlayCtx.globalAlpha = 1;
+          return;
+        }
+
         if (glyph.outline < 0.999) {
           ctx.globalAlpha = (1 - glyph.outline) * glyph.shown;
           blit(ctx, glyph.fill, glyph.offset.x, glyph.offset.y, 0, 0);
@@ -870,20 +1016,36 @@ const TechText = ({
         ctx.globalAlpha = 1;
       });
       if (presence > 0.001) drawReveal(s);
-      drawFrame(s, accent);
+      if (swapHighlightIndex >= 0) drawSwapTargetCue(ctx, accent);
+
+      const frameGlyph = frame.index >= 0 ? glyphs[frame.index] : null;
+      const frameOnOverlay = Boolean(
+        needsOverlay &&
+          overlayCtx &&
+          overlayRect &&
+          frameGlyph &&
+          (Math.hypot(frameGlyph.offset.x, frameGlyph.offset.y) > 0.5 || frame.index === dragging)
+      );
+      if (frameOnOverlay && overlayCtx && overlayRect) {
+        overlayHasInk = true;
+        drawFrame(overlayCtx, s, accent, overlayRect.left, overlayRect.top);
+      } else {
+        drawFrame(ctx, s, accent, 0, 0);
+      }
 
       const settling =
         moving ||
         introducing ||
+        swapHighlightIndex >= 0 ||
         kicks.length > 0 ||
         (guideAlpha > 0.005 && guideAlpha < 0.995) ||
         Math.abs(presence - (s.reveal === 'area' && active && dragging < 0 ? 1 : 0)) > 0.002 ||
         (frame.alpha > 0.01 && frame.alpha < 0.99);
-      if ((active || settling) && visible && alive) raf = requestAnimationFrame(tick);
+      if ((active || settling) && (visible || needsOverlay) && alive) raf = requestAnimationFrame(tick);
     };
 
     const wake = () => {
-      if (raf || !visible || !alive) return;
+      if (raf || (!visible && !overlayHasInk && dragging < 0) || !alive) return;
       last = performance.now();
       raf = requestAnimationFrame(tick);
     };
@@ -894,14 +1056,128 @@ const TechText = ({
       wake();
     };
 
+    const setBodyCursor = value => {
+      if (value) {
+        document.body.style.cursor = value;
+        bodyCursorOwned = true;
+      } else if (bodyCursorOwned) {
+        document.body.style.cursor = '';
+        bodyCursorOwned = false;
+      }
+    };
+
+    const instanceApi = {
+      getRect: () => container.getBoundingClientRect(),
+      getGlyphs: () => glyphs,
+      getDefaultInk: () => {
+        const s = settingsRef.current;
+        return s ? palette(s).ink : '#000000';
+      },
+      getDisplaySlots: () => {
+        const s = settingsRef.current;
+        if (!s) return displaySlots;
+        return syncDisplaySlots(s, palette(s).ink);
+      },
+      isSwapEnabled: () => Boolean(settingsRef.current?.draggable && settingsRef.current?.freeDrag),
+      setSwapHighlight: idx => {
+        if (swapHighlightIndex !== idx) {
+          swapHighlightIndex = idx;
+          wake();
+        }
+      },
+      applySwappedSlots: (nextSlots, incomingGlyphs) => {
+        const s = settingsRef.current;
+        if (!s) return;
+        const { ink } = palette(s);
+        displaySlots = nextSlots;
+        swapCount += 1;
+        syncDisplayMeta(displaySlots, ink);
+        layoutKey = '';
+        ensureLayout(s, ink);
+        const rect = container.getBoundingClientRect();
+        for (const item of incomingGlyphs) {
+          const targetGlyph = glyphs.find(g => g.index === item.charIndex);
+          if (!targetGlyph) continue;
+          const startOffset = computeSwapSpringOffset(item.fromCenter, targetGlyph.box, rect);
+          targetGlyph.offset.x = startOffset.x;
+          targetGlyph.offset.y = startOffset.y;
+          targetGlyph.velocity.x = item.arcVx || 0;
+          targetGlyph.velocity.y = item.arcVy || 0;
+          targetGlyph.returning = false;
+        }
+        wake();
+      }
+    };
+
+    const clearSwapHighlights = () => {
+      if (activeSwapTarget) {
+        activeSwapTarget.instance.setSwapHighlight(-1);
+        activeSwapTarget = null;
+      }
+      for (const inst of swapRegistry) {
+        inst.setSwapHighlight(-1);
+      }
+    };
+
+    const findBestSwapTarget = (dragCenterX, dragCenterY, pointerClientX, pointerClientY, draggedIdx) => {
+      const probes = [
+        [dragCenterX, dragCenterY],
+        [pointerClientX, pointerClientY]
+      ];
+      for (const [vx, vy] of probes) {
+        for (const inst of swapRegistry) {
+          if (!inst.isSwapEnabled()) continue;
+          const r = inst.getRect();
+          const lx = vx - r.left;
+          const ly = vy - r.top;
+          const exclude = inst === instanceApi ? draggedIdx : -1;
+          const hitIdx = findSwapTargetIndex(inst.getGlyphs(), lx, ly, exclude, 16);
+          if (hitIdx >= 0) {
+            return { instance: inst, glyphIndex: hitIdx };
+          }
+        }
+      }
+      return null;
+    };
+
+    const updateLiveSwapTarget = (clientX, clientY) => {
+      if (dragging < 0 || !settingsRef.current?.freeDrag) {
+        clearSwapHighlights();
+        return;
+      }
+      const dragged = glyphs[dragging];
+      if (!dragged) return;
+      const rect = container.getBoundingClientRect();
+      const dragCenterX = rect.left + (dragged.box.x1 + dragged.box.x2) / 2 + dragged.offset.x;
+      const dragCenterY = rect.top + (dragged.box.y1 + dragged.box.y2) / 2 + dragged.offset.y;
+      const nextTarget = findBestSwapTarget(dragCenterX, dragCenterY, clientX, clientY, dragging);
+
+      if (
+        activeSwapTarget &&
+        (!nextTarget ||
+          activeSwapTarget.instance !== nextTarget.instance ||
+          activeSwapTarget.glyphIndex !== nextTarget.glyphIndex)
+      ) {
+        activeSwapTarget.instance.setSwapHighlight(-1);
+      }
+      activeSwapTarget = nextTarget;
+      if (nextTarget) {
+        nextTarget.instance.setSwapHighlight(nextTarget.glyphIndex);
+      }
+    };
+
     const locate = e => {
       const rect = container.getBoundingClientRect();
+      pointer.clientX = e.clientX;
+      pointer.clientY = e.clientY;
       pointer.x = e.clientX - rect.left;
       pointer.y = e.clientY - rect.top;
+      return rect;
     };
     const onMove = e => {
       locate(e);
       pointer.inside = true;
+      if (dragging >= 0) updateLiveSwapTarget(e.clientX, e.clientY);
       wake();
     };
     const onLeave = () => {
@@ -921,19 +1197,78 @@ const TechText = ({
       press.index = index;
       if (s?.draggable && index >= 0) {
         dragging = index;
+        glyphs[index].returning = false;
         grab.x = pointer.x - glyphs[index].offset.x;
         grab.y = pointer.y - glyphs[index].offset.y;
-        container.setPointerCapture?.(e.pointerId);
+        setBodyCursor('grabbing');
+        if (!s.freeDrag) container.setPointerCapture?.(e.pointerId);
       }
       wake();
     };
     const onUp = e => {
       if (dragging >= 0) {
-        dragging = -1;
-        container.releasePointerCapture?.(e.pointerId);
+        const droppedIndex = dragging;
+        const sourceGlyph = glyphs[droppedIndex];
         const rect = container.getBoundingClientRect();
+        let swapped = false;
+
+        if (e.type === 'pointerup' && sourceGlyph && settingsRef.current?.freeDrag) {
+          const dragCenterX = rect.left + (sourceGlyph.box.x1 + sourceGlyph.box.x2) / 2 + sourceGlyph.offset.x;
+          const dragCenterY = rect.top + (sourceGlyph.box.y1 + sourceGlyph.box.y2) / 2 + sourceGlyph.offset.y;
+          const dropTarget = findBestSwapTarget(dragCenterX, dragCenterY, e.clientX, e.clientY, droppedIndex);
+
+          if (dropTarget) {
+            const targetGlyph = dropTarget.instance.getGlyphs()[dropTarget.glyphIndex];
+            if (targetGlyph) {
+              const targetRect = dropTarget.instance.getRect();
+              const targetCenter = {
+                x: targetRect.left + (targetGlyph.box.x1 + targetGlyph.box.x2) / 2 + targetGlyph.offset.x,
+                y: targetRect.top + (targetGlyph.box.y1 + targetGlyph.box.y2) / 2 + targetGlyph.offset.y
+              };
+              const sourceCenter = { x: dragCenterX, y: dragCenterY };
+              const sameInstance = dropTarget.instance === instanceApi;
+              const swapResult = swapStyledChars(
+                instanceApi.getDisplaySlots(),
+                sourceGlyph.index,
+                instanceApi.getDefaultInk(),
+                dropTarget.instance.getDisplaySlots(),
+                targetGlyph.index,
+                dropTarget.instance.getDefaultInk(),
+                sameInstance
+              );
+              if (swapResult.swapped) {
+                swapped = true;
+                dragging = -1;
+                clearSwapHighlights();
+                if (sameInstance) {
+                  instanceApi.applySwappedSlots(swapResult.nextSlotsA, [
+                    { charIndex: targetGlyph.index, fromCenter: sourceCenter, arcVx: 0, arcVy: 0 },
+                    { charIndex: sourceGlyph.index, fromCenter: targetCenter, arcVx: 0, arcVy: -220 }
+                  ]);
+                } else {
+                  dropTarget.instance.applySwappedSlots(swapResult.nextSlotsB, [
+                    { charIndex: targetGlyph.index, fromCenter: sourceCenter, arcVx: 0, arcVy: 0 }
+                  ]);
+                  instanceApi.applySwappedSlots(swapResult.nextSlotsA, [
+                    { charIndex: sourceGlyph.index, fromCenter: targetCenter, arcVx: 0, arcVy: -140 }
+                  ]);
+                }
+              }
+            }
+          }
+        }
+
+        if (!swapped) {
+          dragging = -1;
+          clearSwapHighlights();
+        }
+        setBodyCursor('');
+        if (container.hasPointerCapture?.(e.pointerId)) {
+          container.releasePointerCapture?.(e.pointerId);
+        }
         pointer.inside =
-          e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+          (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) ||
+          displacedGlyphAt(e.clientX - rect.left, e.clientY - rect.top) >= 0;
       }
       if (
         e.type === 'pointerup' &&
@@ -943,18 +1278,83 @@ const TechText = ({
         performance.now() - press.time < 450
       ) {
         const rect = container.getBoundingClientRect();
-        if (Math.hypot(e.clientX - rect.left - press.x, e.clientY - rect.top - press.y) < 6) kick(press.index);
+        const glyph = glyphs[press.index];
+        const moved = glyph ? Math.hypot(glyph.offset.x, glyph.offset.y) : 0;
+        if (moved <= 1 && Math.hypot(e.clientX - rect.left - press.x, e.clientY - rect.top - press.y) < 6) {
+          kick(press.index);
+        }
       }
       press.index = -1;
       wake();
     };
 
+    const onWindowMove = e => {
+      const s = settingsRef.current;
+      if (!s?.freeDrag) return;
+      const rect = locate(e);
+      if (dragging >= 0) {
+        pointer.inside = true;
+        updateLiveSwapTarget(e.clientX, e.clientY);
+        wake();
+        return;
+      }
+      const inBox =
+        e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+      if (inBox) {
+        setBodyCursor('');
+        return;
+      }
+      const hit = displacedGlyphAt(pointer.x, pointer.y);
+      if (hit >= 0) {
+        pointer.inside = true;
+        setBodyCursor('grab');
+        wake();
+      } else if (bodyCursorOwned) {
+        pointer.inside = false;
+        setBodyCursor('');
+        wake();
+      }
+    };
+
+    const onWindowDown = e => {
+      const s = settingsRef.current;
+      if (!s?.freeDrag || !s?.draggable || dragging >= 0 || introducing) return;
+      const primary = e.pointerType !== 'mouse' || e.button === 0;
+      if (!primary) return;
+      locate(e);
+      const hit = displacedGlyphAt(pointer.x, pointer.y);
+      if (hit < 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      pointer.inside = true;
+      press.x = pointer.x;
+      press.y = pointer.y;
+      press.time = performance.now();
+      press.index = hit;
+      dragging = hit;
+      glyphs[hit].returning = false;
+      grab.x = pointer.x - glyphs[hit].offset.x;
+      grab.y = pointer.y - glyphs[hit].offset.y;
+      setBodyCursor('grabbing');
+      wake();
+    };
+
+    const onWindowScroll = () => {
+      if (overlayHasInk || dragging >= 0) wake();
+    };
+
+    swapRegistry.add(instanceApi);
     container.addEventListener('pointermove', onMove, { passive: true });
     container.addEventListener('pointerenter', onMove, { passive: true });
     container.addEventListener('pointerdown', onDown, { passive: true });
     container.addEventListener('pointerup', onUp, { passive: true });
     container.addEventListener('pointercancel', onUp, { passive: true });
     container.addEventListener('pointerleave', onLeave, { passive: true });
+    window.addEventListener('pointermove', onWindowMove, { passive: true });
+    window.addEventListener('pointerdown', onWindowDown, { capture: true });
+    window.addEventListener('pointerup', onUp, { passive: true });
+    window.addEventListener('pointercancel', onUp, { passive: true });
+    window.addEventListener('scroll', onWindowScroll, { passive: true });
     canvas.addEventListener('contextrestored', invalidateLayout);
 
     const resizeObserver = new ResizeObserver(resize);
@@ -977,6 +1377,8 @@ const TechText = ({
 
     return () => {
       alive = false;
+      clearSwapHighlights();
+      swapRegistry.delete(instanceApi);
       cancelAnimationFrame(raf);
       wakeRef.current = () => {};
       resizeObserver.disconnect();
@@ -985,19 +1387,34 @@ const TechText = ({
       themeObserver.disconnect();
       schemeQuery?.removeEventListener?.('change', wake);
       container.style.cursor = '';
+      setBodyCursor('');
       container.removeEventListener('pointermove', onMove);
       container.removeEventListener('pointerenter', onMove);
       container.removeEventListener('pointerdown', onDown);
       container.removeEventListener('pointerup', onUp);
       container.removeEventListener('pointercancel', onUp);
       container.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('pointermove', onWindowMove);
+      window.removeEventListener('pointerdown', onWindowDown, { capture: true });
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('scroll', onWindowScroll);
       canvas.removeEventListener('contextrestored', invalidateLayout);
     };
   }, []);
 
+  const overlayPortal =
+    freeDrag && typeof document !== 'undefined'
+      ? createPortal(
+          <canvas ref={overlayCanvasRef} className="tech-text-overlay-canvas" aria-hidden="true" />,
+          document.body
+        )
+      : null;
+
   return (
     <div ref={containerRef} className={`tech-text ${className}`.trim()} style={style} role="img" aria-label={text}>
       <canvas ref={canvasRef} className="tech-text-canvas" />
+      {overlayPortal}
     </div>
   );
 };

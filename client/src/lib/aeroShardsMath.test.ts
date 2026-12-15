@@ -4,6 +4,7 @@ import {
   AERO_DEPTHS,
   computeRibbonPoint,
   computeRingBand,
+  computeShardPixelSize,
   generateFallbackShards,
   mixRgb,
   parseHexColor,
@@ -32,8 +33,8 @@ test('smootherstep satisfies boundary and midpoint properties', () => {
 });
 
 test('generateFallbackShards produces exact count distributed across all 5 depth levels', () => {
-  const shards = generateFallbackShards(240, 1337);
-  assert.equal(shards.length, 240);
+  const shards = generateFallbackShards(680, 1337);
+  assert.equal(shards.length, 680);
   const perLevel = [0, 0, 0, 0, 0];
   for (const shard of shards) {
     assert.ok(shard.level >= 0 && shard.level < AERO_DEPTHS.length);
@@ -43,6 +44,16 @@ test('generateFallbackShards produces exact count distributed across all 5 depth
   for (const count of perLevel) {
     assert.ok(count > 0);
   }
+});
+
+test('computeShardPixelSize preserves dramatic foreground-to-background depth separation', () => {
+  const focal = 520;
+  const nearSize = computeShardPixelSize(focal, AERO_DEPTHS[0], 1.2, 0, 1, 1, 1.5);
+  const midSize = computeShardPixelSize(focal, AERO_DEPTHS[2], 1.2, 2, 1, 1, 1.5);
+  const farSize = computeShardPixelSize(focal, AERO_DEPTHS[4], 1.2, 4, 1, 1, 1.5);
+  assert.ok(nearSize > midSize * 2.2, `expected near (${nearSize}) > 2.2x mid (${midSize})`);
+  assert.ok(midSize > farSize * 1.6, `expected mid (${midSize}) > 1.6x far (${farSize})`);
+  assert.ok(nearSize > farSize * 4.5, `expected near (${nearSize}) > 4.5x far (${farSize})`);
 });
 
 test('computeRibbonPoint returns finite 3D coordinates for every placement mode', () => {

@@ -78,7 +78,7 @@ a { color: inherit; text-decoration: none; }
 
 .hero { position: relative; isolation: isolate; overflow: hidden; min-height: 684px; display: grid; grid-template-columns: 1.07fr .93fr; padding: 0 4.6vw; background: radial-gradient(ellipse at 70% 44%, rgba(24, 68, 58, .37), transparent 44%), linear-gradient(110deg, #0a1b19 0%, #0a1b19 47%, #0b201d 100%); border-bottom: 1px solid var(--rule-dark); }
 .hero-aero-shards { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; }
-.hero__scrim { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse at 22% 48%, rgba(7, 22, 21, .44) 0%, rgba(7, 22, 21, .16) 44%, transparent 74%), linear-gradient(180deg, rgba(7, 22, 21, .18) 0%, transparent 24%, transparent 78%, rgba(7, 22, 21, .34) 100%); }
+.hero__scrim { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(96deg, rgba(7, 22, 21, .84) 0%, rgba(7, 22, 21, .64) 34%, rgba(7, 22, 21, .2) 54%, transparent 72%), radial-gradient(ellipse at 22% 52%, rgba(7, 22, 21, .45) 0%, transparent 56%), linear-gradient(180deg, rgba(7, 22, 21, .18) 0%, transparent 22%, transparent 82%, rgba(7, 22, 21, .34) 100%); }
 .hero__left { position: relative; z-index: 4; padding: 101px 0 51px; display: flex; flex-direction: column; align-items: flex-start; }
 .eyebrow { display: flex; align-items: center; gap: 11px; color: var(--teal); font: 500 10px/1.2 var(--mono); letter-spacing: .13em; text-transform: uppercase; }
 .eyebrow__line { width: 30px; height: 1px; display: block; background: var(--signal-bright); }
@@ -630,6 +630,75 @@ a { color: inherit; text-decoration: none; }
   font: 500 13px/1.6 "Noto Sans Tamil", sans-serif;
   letter-spacing: .015em;
   text-shadow: 0 2px 12px rgba(4, 10, 18, .65);
+}
+.intro-loader__audio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 183, 3, .36);
+  background: rgba(7, 17, 26, .72);
+  color: #f4e6c2;
+  cursor: pointer;
+  transition: border-color .2s ease, background .2s ease, color .2s ease, transform .2s ease;
+}
+.intro-loader__audio-btn:hover,
+.intro-loader__audio-btn:focus-visible {
+  border-color: #ffb703;
+  background: rgba(255, 183, 3, .14);
+  color: #fff6dc;
+  transform: translateY(-1px);
+  outline: none;
+}
+.intro-loader__audio-btn.is-speaking {
+  border-color: #ff784f;
+  background: rgba(231, 111, 81, .16);
+  color: #fff4ea;
+  box-shadow: 0 0 18px rgba(231, 111, 81, .28);
+}
+.intro-loader__audio-icon {
+  display: inline-flex;
+  width: 14px;
+  height: 13px;
+  align-items: center;
+  justify-content: center;
+  color: #ffb703;
+}
+.intro-loader__audio-btn.is-speaking .intro-loader__audio-icon {
+  color: #ff784f;
+}
+.intro-loader__audio-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+.intro-loader__audio-bars i {
+  display: block;
+  width: 2px;
+  height: 100%;
+  background: currentColor;
+  transform-origin: bottom center;
+  animation: intro-audio-bar .72s ease-in-out infinite;
+}
+.intro-loader__audio-bars i:nth-child(2) { animation-delay: .16s; }
+.intro-loader__audio-bars i:nth-child(3) { animation-delay: .32s; }
+@keyframes intro-audio-bar {
+  0%, 100% { transform: scaleY(.28); }
+  50% { transform: scaleY(1); }
+}
+.intro-loader__audio-ta {
+  font: 600 10.5px/1.2 "Noto Sans Tamil", sans-serif;
+}
+.intro-loader__audio-sep {
+  color: rgba(255, 183, 3, .55);
+  font: 500 9px/1 var(--mono);
+}
+.intro-loader__audio-en {
+  font: 700 9px/1 var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
 }
 
 .intro-loader__console {

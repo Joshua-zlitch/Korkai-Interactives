@@ -33,19 +33,19 @@ export interface PulseRing {
   age: number;
 }
 
-export const AERO_DEPTHS = [2.7, 3.9, 5.6, 8.1, 11.6] as const;
-export const AERO_SHARE = [0.26, 0.23, 0.2, 0.17, 0.14] as const;
-export const AERO_FADE = [1, 0.8, 0.56, 0.36, 0.22] as const;
-export const AERO_GROWTH = [1, 1.28, 1.72, 2.35, 3.1] as const;
+export const AERO_DEPTHS = [2.15, 3.35, 5.1, 7.6, 11.4] as const;
+export const AERO_SHARE = [0.22, 0.24, 0.22, 0.18, 0.14] as const;
+export const AERO_FADE = [1, 0.88, 0.72, 0.52, 0.34] as const;
+export const AERO_GROWTH = [1.38, 1.18, 1.1, 1.12, 1.2] as const;
 export const AERO_CAMERA = 4;
 export const AERO_RING_SECONDS = 2.4;
 
 const FULL_SLOPES: ReadonlyArray<[number, number]> = [
-  [0.24, -0.72],
-  [-0.68, 0.08],
-  [0.54, -0.1],
-  [-0.22, 0.58],
-  [0.72, 0.26],
+  [0.34, -0.78],
+  [-0.72, 0.24],
+  [0.64, -0.18],
+  [-0.28, 0.66],
+  [0.78, 0.32],
 ];
 
 const SIDE_OFFSETS = [0.84, 0.62, 0.44, 0.28, 0.14] as const;
@@ -159,23 +159,23 @@ export function generateFallbackShards(count: number, seed = 1337): FallbackShar
       const family = next();
       const outline: Array<[number, number]> = [];
 
-      if (family < 0.55) {
-        const spread = 0.2 + next() * 0.16;
-        outline.push([1, (next() - 0.5) * 0.08]);
-        outline.push([-0.55 - next() * 0.25, spread * (0.8 + next() * 0.4)]);
-        outline.push([-0.55 - next() * 0.25, -spread * (0.8 + next() * 0.4)]);
-      } else if (family < 0.85) {
-        const spread = 0.22 + next() * 0.14;
-        outline.push([1, 0]);
-        outline.push([(next() - 0.3) * 0.45, spread]);
-        outline.push([-0.6 - next() * 0.2, (next() - 0.5) * 0.1]);
-        outline.push([(next() - 0.3) * 0.45, -spread * (0.8 + next() * 0.4)]);
+      if (family < 0.46) {
+        const spread = 0.28 + next() * 0.2;
+        outline.push([1.05, (next() - 0.5) * 0.08]);
+        outline.push([-0.55 - next() * 0.25, spread * (0.85 + next() * 0.42)]);
+        outline.push([-0.55 - next() * 0.25, -spread * (0.85 + next() * 0.42)]);
+      } else if (family < 0.82) {
+        const spread = 0.3 + next() * 0.2;
+        outline.push([1.08, 0]);
+        outline.push([(next() - 0.25) * 0.45, spread]);
+        outline.push([-0.68 - next() * 0.22, (next() - 0.5) * 0.1]);
+        outline.push([(next() - 0.25) * 0.45, -spread * (0.85 + next() * 0.42)]);
       } else {
         const sides = 5;
-        const stretch = 0.42 + next() * 0.26;
+        const stretch = 0.52 + next() * 0.3;
         const turn = next() * TAU;
         for (let corner = 0; corner < sides; corner += 1) {
-          const angle = turn + ((corner + (next() - 0.5) * 0.5) * TAU) / sides;
+          const angle = turn + ((corner + (next() - 0.5) * 0.46) * TAU) / sides;
           outline.push([Math.cos(angle), Math.sin(angle) * stretch]);
         }
       }
@@ -187,22 +187,24 @@ export function generateFallbackShards(count: number, seed = 1337): FallbackShar
         my += py / outline.length;
       }
       const centered = outline.map<[number, number]>(([px, py]) => [px - mx, py - my]);
+      const isHeroCrystal = level <= 1 && next() < 0.14;
+      const baseSize = 0.65 + Math.pow(next(), 1.55) * 1.35;
 
       shards.push({
         level,
         phase: (i + next()) / Math.max(amount, 1),
-        lane: Math.sign(flat) * Math.pow(Math.abs(flat), 0.85),
-        layer: (next() - 0.5) * 2,
-        size: 0.65 + next() * next() * 1.15,
+        lane: Math.sign(flat) * Math.pow(Math.abs(flat), 0.8),
+        layer: (next() - 0.5) * 2.4,
+        size: isHeroCrystal ? baseSize * 1.26 : baseSize,
         outline: centered,
-        yaw: (next() - 0.5) * 0.45,
-        bank: (next() - 0.5) * 0.65,
+        yaw: (next() - 0.5) * 0.48,
+        bank: (next() - 0.5) * 0.75,
         tint: next(),
         flutterPhase: next() * TAU,
-        flutterSpeed: 0.55 + next() * 0.55,
+        flutterSpeed: 0.6 + next() * 0.65,
         sign: next() < 0.5 ? -1 : 1,
         slotAngle: next() * TAU,
-        slotRadius: 0.08 + 0.24 * Math.sqrt(next()),
+        slotRadius: 0.08 + 0.26 * Math.sqrt(next()),
         slotDir: next() < 0.82 ? 1 : -1,
         offsetX: 0,
         offsetY: 0,
@@ -216,6 +218,19 @@ export function generateFallbackShards(count: number, seed = 1337): FallbackShar
   }
 
   return shards;
+}
+
+export function computeShardPixelSize(
+  focal: number,
+  viewZ: number,
+  shardSize: number,
+  level: number,
+  taper: number,
+  core: number,
+  sizeScale = 1
+): number {
+  const idx = clamp(Math.floor(level), 0, AERO_GROWTH.length - 1);
+  return (focal / Math.max(viewZ, 0.5)) * 0.092 * sizeScale * shardSize * AERO_GROWTH[idx] * Math.sqrt(Math.max(0, taper)) * core;
 }
 
 export function computeRingBand(

@@ -261,14 +261,20 @@ export default function Home() {
       <main id="main">
         <section className="hero" id="top" aria-labelledby="hero-title">
           <HeroAeroShards
-            shardColor="#5FA392"
-            accentColor="#EC7354"
+            shardColor="#54D4B6"
+            accentColor="#FF6E44"
             placement="full"
             material="glass"
             markers="plus"
-            count={1300}
-            depthOfField={0.75}
-            vignette={0.28}
+            count={2600}
+            shardSize={1.48}
+            spread={1.4}
+            billow={1.3}
+            scale={1.12}
+            glow={0.92}
+            depthOfField={0.86}
+            parallax={0.85}
+            vignette={0.2}
             mouseInteraction
             pulseOnClick
             holdToGather
@@ -309,7 +315,8 @@ export default function Home() {
                         selection
                         labels
                         draggable
-                        bounce={0.4}
+                        freeDrag
+                        bounce={0.58}
                         clickKick
                         intro="none"
                         introDuration={2}
@@ -336,7 +343,8 @@ export default function Home() {
                         selection
                         labels
                         draggable
-                        bounce={0.4}
+                        freeDrag
+                        bounce={0.58}
                         clickKick
                         intro="none"
                         introDuration={2}

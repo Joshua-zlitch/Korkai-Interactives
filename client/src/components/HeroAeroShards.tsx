@@ -4,17 +4,18 @@ import {
   AERO_CAMERA,
   AERO_DEPTHS,
   AERO_FADE,
-  AERO_GROWTH,
   AERO_RING_SECONDS,
   type AeroPlacement,
   clamp,
   computeRibbonPoint,
   computeRingBand,
+  computeShardPixelSize,
   generateFallbackShards,
   isWebGpuSupported,
   mixRgb,
   parseHexColor,
   type PulseRing,
+  type RgbColor,
   smootherstep,
 } from "@/lib/aeroShardsMath";
 
@@ -24,8 +25,13 @@ interface FallbackCanvasProps {
   placement: AeroPlacement;
   markers: "plus" | "dots" | "none";
   count: number;
+  shardSize: number;
+  spread: number;
+  billow: number;
+  glow: number;
   depthOfField: number;
   vignette: number;
+  parallax: number;
   mouseInteraction: boolean;
   pulseOnClick: boolean;
   holdToGather: boolean;
@@ -33,8 +39,29 @@ interface FallbackCanvasProps {
 }
 
 const TAU = Math.PI * 2;
-const FALLBACK_SHARD_CAP = 200;
+const FALLBACK_SHARD_CAP = 560;
 const FRAME_INTERVAL_MS = 1000 / 30;
+const GOLD_RGB: RgbColor = [255, 209, 102];
+const DEEP_SHADOW_RGB: RgbColor = [6, 26, 24];
+
+function createGlowSprite(rgb: RgbColor): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  const size = 64;
+  const sprite = document.createElement("canvas");
+  sprite.width = size;
+  sprite.height = size;
+  const sctx = sprite.getContext("2d");
+  if (!sctx) return null;
+  const half = size * 0.5;
+  const grad = sctx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0, `rgba(255, 250, 238, 0.72)`);
+  grad.addColorStop(0.22, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.42)`);
+  grad.addColorStop(0.55, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.1)`);
+  grad.addColorStop(1, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0)`);
+  sctx.fillStyle = grad;
+  sctx.fillRect(0, 0, size, size);
+  return sprite;
+}
 
 function AeroShardsCanvasFallback({
   shardColor,
@@ -42,8 +69,13 @@ function AeroShardsCanvasFallback({
   placement,
   markers,
   count,
+  shardSize,
+  spread,
+  billow,
+  glow,
   depthOfField,
   vignette,
+  parallax,
   mouseInteraction,
   pulseOnClick,
   holdToGather,
@@ -61,8 +93,12 @@ function AeroShardsCanvasFallback({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const shardRgb = parseHexColor(shardColor, [95, 163, 146]);
-    const accentRgb = parseHexColor(accentColor, [236, 115, 84]);
+    const shardRgb = parseHexColor(shardColor, [110, 218, 192]);
+    const accentRgb = parseHexColor(accentColor, [255, 120, 79]);
+    const tealGlowSprite = createGlowSprite(shardRgb);
+    const coralGlowSprite = createGlowSprite(accentRgb);
+    const goldGlowSprite = createGlowSprite(GOLD_RGB);
+
     const shardCount = Math.min(count, FALLBACK_SHARD_CAP);
     const shards = generateFallbackShards(shardCount, 1337);
     const travel = new Float64Array(AERO_DEPTHS.length);
@@ -165,8 +201,8 @@ function AeroShardsCanvasFallback({
       if (holding) {
         for (const shard of shards) {
           if (shard.joined) {
-            shard.velX += (Math.random() - 0.5) * 2.2;
-            shard.velY += (Math.random() - 0.5) * 2.2;
+            shard.velX += (Math.random() - 0.5) * 2.4;
+            shard.velY += (Math.random() - 0.5) * 2.4;
           }
         }
       }
@@ -189,7 +225,7 @@ function AeroShardsCanvasFallback({
       flash: number
     ) => {
       const col = mixRgb(shardRgb, accentRgb, clamp(0.45 + flash * 0.55, 0, 1));
-      ctx.strokeStyle = `rgba(${col[0]}, ${col[1]}, ${col[2]}, ${clamp(alpha, 0, 0.95)})`;
+      ctx.strokeStyle = `rgba(${col[0]}, ${col[1]}, ${col[2]}, ${clamp(alpha, 0, 0.92)})`;
       ctx.lineWidth = Math.max(1, 1.15);
 
       if (markers === "plus") {
@@ -200,7 +236,7 @@ function AeroShardsCanvasFallback({
         ctx.lineTo(sx, sy + size);
         ctx.stroke();
       } else if (markers === "dots") {
-        ctx.fillStyle = `rgba(${col[0]}, ${col[1]}, ${col[2]}, ${clamp(alpha, 0, 0.95)})`;
+        ctx.fillStyle = `rgba(${col[0]}, ${col[1]}, ${col[2]}, ${clamp(alpha, 0, 0.92)})`;
         ctx.beginPath();
         ctx.arc(sx, sy, Math.max(1.2, size * 0.42), 0, TAU);
         ctx.fill();
@@ -216,19 +252,15 @@ function AeroShardsCanvasFallback({
         )})`;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        // Top-left
         ctx.moveTo(sx - edge, sy - edge + corner);
         ctx.lineTo(sx - edge, sy - edge);
         ctx.lineTo(sx - edge + corner, sy - edge);
-        // Top-right
         ctx.moveTo(sx + edge - corner, sy - edge);
         ctx.lineTo(sx + edge, sy - edge);
         ctx.lineTo(sx + edge, sy - edge + corner);
-        // Bottom-right
         ctx.moveTo(sx + edge, sy + edge - corner);
         ctx.lineTo(sx + edge, sy + edge);
         ctx.lineTo(sx + edge - corner, sy + edge);
-        // Bottom-left
         ctx.moveTo(sx - edge + corner, sy + edge);
         ctx.lineTo(sx - edge, sy + edge);
         ctx.lineTo(sx - edge, sy + edge - corner);
@@ -250,15 +282,16 @@ function AeroShardsCanvasFallback({
 
       if (!reduced) {
         for (let level = 0; level < AERO_DEPTHS.length; level += 1) {
-          const pace = 0.022 / (1 + level * 0.22);
+          const pace = 0.028 / (1 + level * 0.28);
           travel[level] = (travel[level] + dt * pace) % 1;
         }
       }
 
       const engaged = mouseInteraction && pointer.inside && !reduced;
       pointer.presence += ((engaged ? 1 : 0) - pointer.presence) * (1 - Math.exp(-dt / 0.22));
-      const targetYaw = engaged ? (pointer.x - 0.5) * 0.14 : 0;
-      const targetPitch = engaged ? (pointer.y - 0.5) * 0.08 : 0;
+      const parallaxBoost = 0.8 + parallax * 0.7;
+      const targetYaw = engaged ? (pointer.x - 0.5) * 0.17 * parallaxBoost : 0;
+      const targetPitch = engaged ? (pointer.y - 0.5) * 0.1 * parallaxBoost : 0;
       camera.yaw += (targetYaw - camera.yaw) * (1 - Math.exp(-dt / 0.18));
       camera.pitch += (targetPitch - camera.pitch) * (1 - Math.exp(-dt / 0.18));
 
@@ -290,32 +323,48 @@ function AeroShardsCanvasFallback({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      // Subtle atmospheric depth glow behind the ribbons
-      const bgGlow = ctx.createRadialGradient(
-        width * (0.56 + camera.yaw * 0.4),
-        height * (0.44 - camera.pitch * 0.4),
-        12,
-        width * 0.54,
-        height * 0.48,
-        Math.max(width, height) * 0.68
+      // Rich layered coastal depth lighting behind the sweeping shard currents
+      const bgGlowPrimary = ctx.createRadialGradient(
+        width * (0.62 + camera.yaw * 0.45),
+        height * (0.42 - camera.pitch * 0.45),
+        16,
+        width * 0.58,
+        height * 0.46,
+        Math.max(width, height) * 0.72
       );
-      bgGlow.addColorStop(0, `rgba(${shardRgb[0]}, ${shardRgb[1]}, ${shardRgb[2]}, 0.24)`);
-      bgGlow.addColorStop(0.42, `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, 0.11)`);
-      bgGlow.addColorStop(1, "rgba(7, 22, 21, 0)");
-      ctx.fillStyle = bgGlow;
+      bgGlowPrimary.addColorStop(0, `rgba(${shardRgb[0]}, ${shardRgb[1]}, ${shardRgb[2]}, 0.28)`);
+      bgGlowPrimary.addColorStop(0.38, `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, 0.14)`);
+      bgGlowPrimary.addColorStop(0.72, `rgba(14, 52, 46, 0.12)`);
+      bgGlowPrimary.addColorStop(1, "rgba(7, 22, 21, 0)");
+      ctx.fillStyle = bgGlowPrimary;
+      ctx.fillRect(0, 0, width, height);
+
+      const bgGlowSecondary = ctx.createRadialGradient(
+        width * (0.82 - camera.yaw * 0.3),
+        height * (0.76 + camera.pitch * 0.3),
+        10,
+        width * 0.78,
+        height * 0.72,
+        Math.max(width, height) * 0.46
+      );
+      bgGlowSecondary.addColorStop(0, `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, 0.16)`);
+      bgGlowSecondary.addColorStop(0.5, `rgba(${GOLD_RGB[0]}, ${GOLD_RGB[1]}, ${GOLD_RGB[2]}, 0.06)`);
+      bgGlowSecondary.addColorStop(1, "rgba(7, 22, 21, 0)");
+      ctx.fillStyle = bgGlowSecondary;
       ctx.fillRect(0, 0, width, height);
 
       const halfW = width * 0.5;
       const halfH = height * 0.5;
       const pointerNormX = (pointer.x * 2 - 1) * aspect;
       const pointerNormY = 1 - pointer.y * 2;
-      const focal = halfH * 1.15;
+      const focal = halfH * 1.18;
+      const glowFactor = clamp(glow, 0, 2);
 
-      // Render back-to-front by depth level
+      // Render back-to-front by depth level for genuine layered depth occlusion
       for (let level = AERO_DEPTHS.length - 1; level >= 0; level -= 1) {
         const depth = AERO_DEPTHS[level];
         const depthFade = AERO_FADE[level];
-        const dofSoft = depthOfField * clamp((depth - 2.7) / 9, 0, 1);
+        const dofSoft = depthOfField * clamp((depth - 2.3) / 9.2, 0, 1);
 
         // Survey markers on this depth plane
         if (markers !== "none") {
@@ -329,11 +378,11 @@ function AeroShardsCanvasFallback({
           for (let i = 0; i < cols; i += 1) {
             for (let j = 0; j < rows; j += 1) {
               const hash = Math.abs(Math.sin((i + 1) * 12.9898 + (j + 1) * 78.233 + level * 37.719) * 43758.5453) % 1;
-              if (hash > 0.52) continue;
+              if (hash > 0.46) continue;
               const u = ((i + 0.5 + (level % 2) * 0.35 - driftX) / cols) * 2 - 1;
               const v = ((j + 0.5 + (level % 3) * 0.14) / rows) * 2 - 1;
-              const parallaxShiftX = camera.yaw * (AERO_CAMERA / depth) * 0.85;
-              const parallaxShiftY = camera.pitch * (AERO_CAMERA / depth) * 0.85;
+              const parallaxShiftX = camera.yaw * (AERO_CAMERA / depth) * 0.9;
+              const parallaxShiftY = camera.pitch * (AERO_CAMERA / depth) * 0.9;
               const nx = (u + parallaxShiftX) * aspect;
               const ny = v - parallaxShiftY;
               const sx = halfW + (nx / aspect) * halfW;
@@ -358,12 +407,12 @@ function AeroShardsCanvasFallback({
             const isTarget = m === nearestIdx ? pointer.presence * clamp(1 - nearestDist / 96, 0, 1) : 0;
             const bracket = Math.max(smootherstep((blink - 0.55) / 0.4), isTarget);
             const markerSize = (3.4 + (2 - Math.min(level, 2)) * 0.7) * (1 + isTarget * 0.25);
-            const alpha = depthFade * (0.28 + blink * 0.42 + isTarget * 0.55 + ringBoost * 0.7);
+            const alpha = depthFade * (0.24 + blink * 0.38 + isTarget * 0.52 + ringBoost * 0.65);
             drawMarker(mp.sx, mp.sy, markerSize, alpha, bracket, ringBoost + isTarget);
           }
         }
 
-        // Draw shards for this depth level
+        // Draw dense 3D crystal shards for this depth plane
         for (let i = 0; i < shards.length; i += 1) {
           const shard = shards[i];
           if (shard.level !== level) continue;
@@ -373,21 +422,27 @@ function AeroShardsCanvasFallback({
           const nextPt = computeRibbonPoint(placement, level, Math.min(1, s0 + 0.01), aspect);
           const tanAngle = Math.atan2(-(nextPt[1] - ry), nextPt[0] - rx);
 
-          const twistAngle = s0 * TAU * 0.75 + clock * 0.18 + level * 1.6;
+          const twistAngle = s0 * TAU * 0.8 + clock * 0.22 + level * 1.65;
           const depthScale = depth / AERO_CAMERA;
-          const ribbonWidth = (0.18 + 0.032 * depth) * (0.85 + 0.25 * Math.sin(s0 * TAU * 1.3 + level));
-          const billow =
-            0.14 * depthScale * Math.sin(s0 * TAU * 1.3 - clock * 0.55 + level * 1.1) *
-            smootherstep(s0 / 0.12) *
-            smootherstep((1 - s0) / 0.12);
+          const ribbonWidth =
+            (0.28 + 0.052 * depth) *
+            spread *
+            (0.84 + 0.28 * Math.sin(s0 * TAU * 1.3 + level));
+          const billowOffset =
+            0.18 *
+            billow *
+            depthScale *
+            Math.sin(s0 * TAU * 1.3 - clock * 0.6 + level * 1.15) *
+            smootherstep(s0 / 0.1) *
+            smootherstep((1 - s0) / 0.1);
 
-          const wx = rx + Math.cos(twistAngle) * shard.lane * ribbonWidth * 0.55;
-          const wy = ry + Math.sin(twistAngle) * shard.lane * ribbonWidth * 0.42 + billow;
-          const wz = rz + shard.layer * 0.08;
+          const wx = rx + Math.cos(twistAngle) * shard.lane * ribbonWidth * 0.62;
+          const wy = ry + Math.sin(twistAngle) * shard.lane * ribbonWidth * 0.5 + billowOffset;
+          const wz = rz + shard.layer * 0.22;
 
-          const viewZ = Math.max(AERO_CAMERA - wz, 0.5);
-          let nx = ((wx + camera.yaw * 1.6) * (AERO_CAMERA / viewZ));
-          let ny = ((wy - camera.pitch * 1.1) * (AERO_CAMERA / viewZ));
+          const viewZ = Math.max(AERO_CAMERA - wz, 0.65);
+          let nx = (wx + camera.yaw * 1.9) * (AERO_CAMERA / viewZ);
+          let ny = (wy - camera.pitch * 1.3) * (AERO_CAMERA / viewZ);
 
           // Mouse parting force + hold-to-gather + pulse rings
           let fx = 0;
@@ -396,17 +451,17 @@ function AeroShardsCanvasFallback({
             const dx = nx + shard.offsetX - pointerNormX;
             const dy = ny + shard.offsetY - pointerNormY;
             const dist = Math.hypot(dx, dy);
-            const reach = 0.36;
+            const reach = 0.4;
             const falloff = Math.exp(-(dist * dist) / (reach * reach));
             if (falloff > 0.01 && dist > 1e-4) {
-              const force = pointer.presence * falloff * 3.8;
+              const force = pointer.presence * falloff * 4.2;
               fx += (dx / dist) * force;
               fy += (dy / dist) * force;
             }
           }
 
           if (hold > 0.01 && shard.joined) {
-            const orbit = shard.slotAngle + clock * 1.9 * shard.slotDir;
+            const orbit = shard.slotAngle + clock * 2.1 * shard.slotDir;
             const gx = gatherX + Math.cos(orbit) * shard.slotRadius;
             const gy = gatherY + Math.sin(orbit) * shard.slotRadius * 0.78;
             shard.gather += (hold - shard.gather) * (1 - Math.exp(-dt / 0.25));
@@ -420,59 +475,98 @@ function AeroShardsCanvasFallback({
           if (rings.length) {
             const band = computeRingBand(nx + shard.offsetX, ny + shard.offsetY, level, rings);
             if (band > 0.02) {
-              shard.flash = Math.max(shard.flash, band * 0.9);
+              shard.flash = Math.max(shard.flash, band * 1.05);
               for (const ring of rings) {
                 const dx = nx - ring.x;
                 const dy = ny - ring.y;
                 const d = Math.max(Math.hypot(dx, dy), 0.06);
-                fx += (dx / d) * band * 2.1;
-                fy += (dy / d) * band * 2.1;
+                fx += (dx / d) * band * 2.4;
+                fy += (dy / d) * band * 2.4;
               }
             }
           }
 
           const stiffness = 18 * (1 - shard.gather * 0.85);
-          shard.velX += (fx - stiffness * shard.offsetX - 6.8 * shard.velX) * dt;
-          shard.velY += (fy - stiffness * shard.offsetY - 6.8 * shard.velY) * dt;
+          shard.velX += (fx - stiffness * shard.offsetX - 6.6 * shard.velX) * dt;
+          shard.velY += (fy - stiffness * shard.offsetY - 6.6 * shard.velY) * dt;
           shard.offsetX += shard.velX * dt;
           shard.offsetY += shard.velY * dt;
-          shard.flash *= Math.exp(-dt / 0.42);
+          shard.flash *= Math.exp(-dt / 0.45);
 
           nx += shard.offsetX;
           ny += shard.offsetY;
 
           const sx = halfW + (nx / aspect) * halfW;
           const sy = halfH - ny * halfH;
-          if (sx < -60 || sx > width + 60 || sy < -60 || sy > height + 60) continue;
+          if (sx < -100 || sx > width + 100 || sy < -100 || sy > height + 100) continue;
 
-          const taper = smootherstep(s0 / 0.1) * smootherstep((1 - s0) / 0.1);
-          const core = 1 - 0.32 * shard.lane * shard.lane;
-          const pixelSize =
-            (focal / viewZ) * 0.088 * shard.size * AERO_GROWTH[level] * Math.sqrt(taper) * core;
-          if (pixelSize < 1.8) continue;
+          const taper = smootherstep(s0 / 0.08) * smootherstep((1 - s0) / 0.08);
+          const core = 1 - 0.26 * shard.lane * shard.lane;
+          const pixelSize = computeShardPixelSize(focal, viewZ, shard.size, level, taper, core, shardSize);
+          if (pixelSize < 2.1) continue;
 
           const bankWave =
             Math.sin(twistAngle + shard.bank) +
-            0.25 * Math.sin(clock * shard.flutterSpeed + shard.flutterPhase);
-          const tiltScaleY = clamp(0.34 + Math.abs(Math.cos(bankWave)) * 0.66, 0.28, 1);
+            0.28 * Math.sin(clock * shard.flutterSpeed + shard.flutterPhase);
+          const tiltScaleY = clamp(0.42 + Math.abs(Math.cos(bankWave)) * 0.58, 0.36, 1);
           const rotation =
             tanAngle +
             shard.yaw +
-            0.12 * Math.sin(clock * shard.flutterSpeed * 0.7 + shard.flutterPhase) +
-            shard.flash * 0.55 * shard.sign;
+            0.14 * Math.sin(clock * shard.flutterSpeed * 0.72 + shard.flutterPhase) +
+            shard.flash * 0.6 * shard.sign;
 
+          // Jewel-toned coastal crystal palette: sea-glass teal, fiery ember coral, rare gold glint
           const heightMix = clamp(0.5 + ny * 0.45, 0, 1);
-          const baseCol = mixRgb(accentRgb, shardRgb, clamp(heightMix * 0.74 + shard.tint * 0.26, 0, 1));
+          const colorBias = clamp(heightMix * 0.54 + shard.tint * 0.46, 0, 1);
+          const tealCoral =
+            colorBias > 0.56
+              ? mixRgb(shardRgb, [42, 168, 144], (colorBias - 0.56) * 0.9)
+              : colorBias < 0.36
+                ? mixRgb(accentRgb, [215, 76, 48], (0.36 - colorBias) * 0.8)
+                : mixRgb(accentRgb, shardRgb, (colorBias - 0.36) / 0.2);
+          const goldFactor = shard.tint > 0.9 ? (shard.tint - 0.9) * 5.2 : 0;
+          const baseCol = goldFactor > 0 ? mixRgb(tealCoral, GOLD_RGB, clamp(goldFactor, 0, 0.58)) : tealCoral;
+
           const highlight = clamp(
-            Math.pow(Math.max(0, Math.sin(bankWave + 0.65)), 2.6) * 0.92 + shard.flash * 0.95,
+            Math.pow(Math.max(0, Math.sin(bankWave + 0.72)), 2.5) * 0.96 + shard.flash * 1.0,
             0,
             1
           );
-          const rimCol = mixRgb(baseCol, accentRgb, 0.45);
-          const glintCol = mixRgb(rimCol, [255, 248, 236], highlight * 0.78);
+          const shadowCol = mixRgb(baseCol, DEEP_SHADOW_RGB, 0.66 + dofSoft * 0.16);
+          const rimCol = mixRgb(baseCol, shard.tint < 0.38 ? accentRgb : shardRgb, 0.35);
+          const glintCol = mixRgb(rimCol, [255, 250, 238], clamp(0.28 + highlight * 0.72, 0, 1));
 
-          const bodyAlpha = depthFade * (0.34 + (1 - dofSoft) * 0.34 + shard.flash * 0.32);
-          const edgeAlpha = depthFade * (0.68 + highlight * 0.32) * (1 - dofSoft * 0.35);
+          // Keep shards glassy & translucent so dense currents layer without opaque mud
+          const textZoneAttenuation = sx < width * 0.46 ? 0.78 : 1;
+          const bodyAlpha = clamp(
+            depthFade * (0.32 + (1 - dofSoft) * 0.32 + highlight * 0.14 + shard.flash * 0.26) * textZoneAttenuation,
+            0.12,
+            0.76
+          );
+          const edgeAlpha = clamp(
+            depthFade * (0.68 + highlight * 0.3) * (1 - dofSoft * 0.28) * (sx < width * 0.46 ? 0.85 : 1),
+            0.2,
+            0.94
+          );
+
+          // Selective crisp additive bloom halo only on peak-glint crystals (attenuated behind left text)
+          if (glowFactor > 0.15 && level <= 2 && (highlight > 0.66 || shard.flash > 0.22) && pixelSize > 10) {
+            const haloSprite =
+              goldFactor > 0.25 ? goldGlowSprite : shard.tint < 0.42 ? coralGlowSprite : tealGlowSprite;
+            if (haloSprite) {
+              const leftDamp = sx < width * 0.5 ? 0.35 : 1;
+              const haloRadius = pixelSize * (1.15 + highlight * 0.65) * (0.65 + glowFactor * 0.25);
+              ctx.save();
+              ctx.globalCompositeOperation = "lighter";
+              ctx.globalAlpha = clamp(
+                ((highlight - 0.55) * 0.55 + shard.flash * 0.35) * depthFade * leftDamp * (0.55 + glowFactor * 0.25),
+                0,
+                0.34
+              );
+              ctx.drawImage(haloSprite, sx - haloRadius, sy - haloRadius, haloRadius * 2, haloRadius * 2);
+              ctx.restore();
+            }
+          }
 
           ctx.save();
           ctx.translate(sx, sy);
@@ -487,31 +581,75 @@ function AeroShardsCanvasFallback({
           }
           ctx.closePath();
 
-          // Luminous translucent glass body
-          ctx.fillStyle = `rgba(${baseCol[0]}, ${baseCol[1]}, ${baseCol[2]}, ${clamp(bodyAlpha * 0.78, 0, 0.92)})`;
+          // Luminous translucent glass base body
+          ctx.fillStyle = `rgba(${baseCol[0]}, ${baseCol[1]}, ${baseCol[2]}, ${bodyAlpha})`;
           ctx.fill();
 
-          // Internal light-catching specular facet ridge
-          if (highlight > 0.28 && pixelSize > 5) {
+          // 3D faceted shaded lower plane for crisp prismatic depth
+          if (pixelSize > 6.5 && pts.length >= 3) {
+            const lastIdx = pts.length - 1;
             ctx.beginPath();
             ctx.moveTo(pts[0][0] * pixelSize, pts[0][1] * pixelSize);
-            ctx.lineTo(pts[1][0] * pixelSize * 0.75, pts[1][1] * pixelSize * 0.75);
+            ctx.lineTo(pts[lastIdx][0] * pixelSize, pts[lastIdx][1] * pixelSize);
             ctx.lineTo(0, 0);
             ctx.closePath();
-            ctx.fillStyle = `rgba(${glintCol[0]}, ${glintCol[1]}, ${glintCol[2]}, ${clamp(
-              highlight * depthFade * 0.55,
+            ctx.fillStyle = `rgba(${shadowCol[0]}, ${shadowCol[1]}, ${shadowCol[2]}, ${clamp(
+              bodyAlpha * 0.72,
               0,
-              0.78
+              0.74
             )})`;
             ctx.fill();
           }
 
-          // Specular glass edge bevel
-          ctx.strokeStyle = `rgba(${glintCol[0]}, ${glintCol[1]}, ${glintCol[2]}, ${clamp(edgeAlpha, 0, 0.96)})`;
-          ctx.lineWidth = Math.max(0.85, 1.35 - level * 0.16);
+          // Bright upper crystal specular ridge catching light
+          if (pixelSize > 5.5 && highlight > 0.22) {
+            ctx.beginPath();
+            ctx.moveTo(pts[0][0] * pixelSize, pts[0][1] * pixelSize);
+            ctx.lineTo(pts[1][0] * pixelSize * 0.85, pts[1][1] * pixelSize * 0.85);
+            ctx.lineTo(0, 0);
+            ctx.closePath();
+            ctx.fillStyle = `rgba(${glintCol[0]}, ${glintCol[1]}, ${glintCol[2]}, ${clamp(
+              (0.18 + highlight * 0.62) * depthFade * textZoneAttenuation,
+              0,
+              0.84
+            )})`;
+            ctx.fill();
+          }
+
+          // Secondary crystal sheen line on foreground hero prisms
+          if (level <= 1 && pixelSize > 15) {
+            ctx.beginPath();
+            ctx.moveTo(pts[0][0] * pixelSize * 0.92, pts[0][1] * pixelSize * 0.92);
+            ctx.lineTo(0, 0);
+            ctx.strokeStyle = `rgba(255, 250, 238, ${clamp((0.2 + highlight * 0.5) * textZoneAttenuation, 0, 0.76)})`;
+            ctx.lineWidth = Math.max(0.85, 1.25 - level * 0.25);
+            ctx.stroke();
+          }
+
+          // Crisp specular glass edge bevel
+          ctx.strokeStyle = `rgba(${glintCol[0]}, ${glintCol[1]}, ${glintCol[2]}, ${edgeAlpha})`;
+          ctx.lineWidth = Math.max(0.8, 1.55 - level * 0.2);
           ctx.stroke();
 
           ctx.restore();
+
+          // Sharp 4-point diamond glint flash on peak foreground/mid specular hits
+          if (level <= 1 && highlight > 0.8 && pixelSize > 13 && glowFactor > 0.2) {
+            const sparkSize = Math.min(18, pixelSize * (0.34 + highlight * 0.2));
+            const sparkAlpha = clamp((highlight - 0.76) * 2.4 * depthFade * textZoneAttenuation, 0, 0.85);
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+            ctx.translate(sx, sy);
+            ctx.strokeStyle = `rgba(255, 250, 236, ${sparkAlpha})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(-sparkSize, 0);
+            ctx.lineTo(sparkSize, 0);
+            ctx.moveTo(0, -sparkSize * 0.7);
+            ctx.lineTo(0, sparkSize * 0.7);
+            ctx.stroke();
+            ctx.restore();
+          }
         }
       }
 
@@ -521,26 +659,26 @@ function AeroShardsCanvasFallback({
         const radiusPx = ring.age * Math.min(width, height) * 0.65;
         const rx = halfW + (ring.x / aspect) * halfW;
         const ry = halfH - ring.y * halfH;
-        const alpha = (1 - life) * (1 - life) * 0.55;
+        const alpha = (1 - life) * (1 - life) * 0.68;
         ctx.strokeStyle = `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, ${alpha})`;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.arc(rx, ry, radiusPx, 0, TAU);
         ctx.stroke();
       }
 
-      // Soft edge vignette matching AeroShards finish pass
+      // Subtle edge vignette matching AeroShards finish pass
       if (vignette > 0) {
         const vGrad = ctx.createRadialGradient(
           halfW,
           halfH,
-          Math.min(width, height) * (0.42 - vignette * 0.16),
+          Math.min(width, height) * (0.46 - vignette * 0.16),
           halfW,
           halfH,
-          Math.max(width, height) * 0.72
+          Math.max(width, height) * 0.76
         );
         vGrad.addColorStop(0, "rgba(7, 22, 21, 0)");
-        vGrad.addColorStop(1, `rgba(7, 22, 21, ${clamp(vignette * 1.4, 0, 0.75)})`);
+        vGrad.addColorStop(1, `rgba(7, 22, 21, ${clamp(vignette * 1.25, 0, 0.62)})`);
         ctx.fillStyle = vGrad;
         ctx.fillRect(0, 0, width, height);
       }
@@ -566,8 +704,13 @@ function AeroShardsCanvasFallback({
     placement,
     markers,
     count,
+    shardSize,
+    spread,
+    billow,
+    glow,
     depthOfField,
     vignette,
+    parallax,
     mouseInteraction,
     pulseOnClick,
     holdToGather,
@@ -588,14 +731,23 @@ export default function HeroAeroShards(props: Partial<AeroShardsProps>) {
     setUseFallback(true);
   }, []);
 
-  const shardColor = props.shardColor ?? "#5FA392";
-  const accentColor = props.accentColor ?? "#EC7354";
+  const shardColor = props.shardColor ?? "#54D4B6";
+  const accentColor = props.accentColor ?? "#FF6E44";
   const placement = props.placement ?? "full";
   const material = props.material ?? "glass";
   const markers = props.markers ?? "plus";
-  const count = props.count ?? 1300;
-  const depthOfField = props.depthOfField ?? 0.75;
-  const vignette = props.vignette ?? 0.28;
+  const count = props.count ?? 2600;
+  const shardSize = props.shardSize ?? 1.48;
+  const spread = props.spread ?? 1.4;
+  const twist = props.twist ?? 1.15;
+  const billow = props.billow ?? 1.3;
+  const speed = props.speed ?? 1.05;
+  const scale = props.scale ?? 1.12;
+  const depthOfField = props.depthOfField ?? 0.86;
+  const glow = props.glow ?? 0.92;
+  const grain = props.grain ?? 0.04;
+  const vignette = props.vignette ?? 0.2;
+  const parallax = props.parallax ?? 0.85;
   const mouseInteraction = props.mouseInteraction ?? true;
   const pulseOnClick = props.pulseOnClick ?? true;
   const holdToGather = props.holdToGather ?? true;
@@ -615,8 +767,13 @@ export default function HeroAeroShards(props: Partial<AeroShardsProps>) {
           placement={placement}
           markers={markers}
           count={count}
+          shardSize={shardSize}
+          spread={spread}
+          billow={billow}
+          glow={glow}
           depthOfField={depthOfField}
           vignette={vignette}
+          parallax={parallax}
           mouseInteraction={mouseInteraction}
           pulseOnClick={pulseOnClick}
           holdToGather={holdToGather}
@@ -631,10 +788,17 @@ export default function HeroAeroShards(props: Partial<AeroShardsProps>) {
           material={material}
           markers={markers}
           count={count}
+          shardSize={shardSize}
+          spread={spread}
+          twist={twist}
+          billow={billow}
+          speed={speed}
+          scale={scale}
           depthOfField={depthOfField}
-          glow={props.glow ?? 0.42}
-          grain={props.grain ?? 0.05}
+          glow={glow}
+          grain={grain}
           vignette={vignette}
+          parallax={parallax}
           mouseInteraction={mouseInteraction}
           pulseOnClick={pulseOnClick}
           holdToGather={holdToGather}
