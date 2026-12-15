@@ -10,8 +10,18 @@ import {
 } from "@/lib/atlasSchema";
 import type { ShowcaseLanguage } from "@/lib/projectShowcase";
 
-export function AtlasOrbStatesStrip({ language }: { language: ShowcaseLanguage }) {
-  const [selectedId, setSelectedId] = useState<AtlasOrbStateId>("idle");
+export function AtlasOrbStatesStrip({
+  language,
+  selectedId: controlledId,
+  onSelectState,
+}: {
+  language: ShowcaseLanguage;
+  selectedId?: AtlasOrbStateId;
+  onSelectState?: (stateId: AtlasOrbStateId) => void;
+}) {
+  const [internalId, setInternalId] = useState<AtlasOrbStateId>("idle");
+  const selectedId = controlledId ?? internalId;
+  const setSelectedId = onSelectState ?? setInternalId;
   const active = ATLAS_ORB_STATES.find((s) => s.id === selectedId) ?? ATLAS_ORB_STATES[0];
 
   return (
@@ -106,8 +116,16 @@ export function AtlasSchemaSummaryCard({ language }: { language: ShowcaseLanguag
   );
 }
 
-export function AtlasFullDesignSchema() {
-  const [selectedId, setSelectedId] = useState<AtlasOrbStateId>("thinking");
+export function AtlasFullDesignSchema({
+  selectedId: controlledId,
+  onSelectState,
+}: {
+  selectedId?: AtlasOrbStateId;
+  onSelectState?: (stateId: AtlasOrbStateId) => void;
+} = {}) {
+  const [internalId, setInternalId] = useState<AtlasOrbStateId>("thinking");
+  const selectedId = controlledId ?? internalId;
+  const setSelectedId = onSelectState ?? setInternalId;
   const active = ATLAS_ORB_STATES.find((s) => s.id === selectedId) ?? ATLAS_ORB_STATES[0];
 
   return (

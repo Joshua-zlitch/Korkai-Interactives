@@ -6,14 +6,17 @@ import { useGitHubRepos } from "@/hooks/useGitHubRepos";
 import { formatRepoDate } from "@/lib/githubRepos";
 import { projects } from "@/lib/projects";
 import { AtlasFullDesignSchema } from "@/components/AtlasDesignSchema";
+import AtlasCrystalOrb from "@/components/AtlasCrystalOrb";
 import { TartarusFullDesignSchema } from "@/components/TartarusDesignSchema";
 import TartarusCombatWidget from "@/components/TartarusCombatWidget";
+import type { AtlasOrbStateId } from "@/lib/atlasSchema";
 import NotFound from "@/pages/NotFound";
 
 export default function ProjectDetail({ params }: RouteComponentProps<{ slug: string }>) {
   const project = projects.find((item) => item.slug === params.slug);
   const repoMap = useGitHubRepos();
   const [imageError, setImageError] = useState(false);
+  const [atlasOrbState, setAtlasOrbState] = useState<AtlasOrbStateId>("idle");
 
   useEffect(() => {
     setImageError(false);
@@ -131,7 +134,9 @@ export default function ProjectDetail({ params }: RouteComponentProps<{ slug: st
         </FadeContent>
 
         <FadeContent
-          className={`project-detail__artifact project-detail__artifact--${project.visual}`}
+          className={`project-detail__artifact project-detail__artifact--${project.visual}${
+            project.slug === "atlas" ? " project-detail__artifact--crystal" : ""
+          }`}
           aria-label={`${project.name} visual record`}
           effect="mist"
           duration={1.8}
@@ -139,21 +144,40 @@ export default function ProjectDetail({ params }: RouteComponentProps<{ slug: st
           delay={0.22}
           trigger="mount"
         >
-          {!imageError ? (
-            <img
-              className="project-detail__preview-img"
-              src={project.previewImage}
-              alt={project.previewAlt}
-              onError={() => setImageError(true)}
-            />
+          {project.slug === "atlas" ? (
+            <>
+              <AtlasCrystalOrb
+                stateId={atlasOrbState}
+                onSelectState={setAtlasOrbState}
+                showStateSwitcher
+                variant="dossier"
+              />
+              <div className="project-detail__crystal-bar">
+                <span className="project-detail__artifact-index">
+                  K-{project.number} · {liveRepo?.fullName ?? project.name}
+                </span>
+                <span className="project-detail__artifact-status">{project.status}</span>
+              </div>
+            </>
           ) : (
-            <div className="project-detail__artifact-grid" aria-hidden="true" />
+            <>
+              {!imageError ? (
+                <img
+                  className="project-detail__preview-img"
+                  src={project.previewImage}
+                  alt={project.previewAlt}
+                  onError={() => setImageError(true)}
+                />
+              ) : (
+                <div className="project-detail__artifact-grid" aria-hidden="true" />
+              )}
+              <div className="project-detail__artifact-scrim" aria-hidden="true" />
+              <span className="project-detail__artifact-index">
+                K-{project.number} · {liveRepo?.fullName ?? project.name}
+              </span>
+              <span className="project-detail__artifact-status">{project.status}</span>
+            </>
           )}
-          <div className="project-detail__artifact-scrim" aria-hidden="true" />
-          <span className="project-detail__artifact-index">
-            K-{project.number} · {liveRepo?.fullName ?? project.name}
-          </span>
-          <span className="project-detail__artifact-status">{project.status}</span>
         </FadeContent>
       </div>
 
@@ -242,7 +266,10 @@ export default function ProjectDetail({ params }: RouteComponentProps<{ slug: st
           ease="power2.out"
           threshold={0.08}
         >
-          <AtlasFullDesignSchema />
+          <AtlasFullDesignSchema
+            selectedId={atlasOrbState}
+            onSelectState={setAtlasOrbState}
+          />
         </FadeContent>
       )}
 

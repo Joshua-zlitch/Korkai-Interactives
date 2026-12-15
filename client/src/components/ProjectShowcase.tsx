@@ -27,7 +27,9 @@ import {
   AtlasOrbStatesStrip,
   AtlasSchemaSummaryCard,
 } from "@/components/AtlasDesignSchema";
+import AtlasCrystalOrb from "@/components/AtlasCrystalOrb";
 import TartarusCombatWidget from "@/components/TartarusCombatWidget";
+import type { AtlasOrbStateId } from "@/lib/atlasSchema";
 
 interface ProjectShowcaseProps {
   language: ShowcaseLanguage;
@@ -77,6 +79,7 @@ export default function ProjectShowcase({ language }: ProjectShowcaseProps) {
   const [activeChapter, setActiveChapter] = useState<string>(SHOWCASE_CHAPTERS[0].id);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [combatModalOpen, setCombatModalOpen] = useState(false);
+  const [atlasOrbState, setAtlasOrbState] = useState<AtlasOrbStateId>("idle");
   const chapterRefs = useRef<Record<string, HTMLElement | null>>({});
   const lockScrollSpyUntilRef = useRef<number>(0);
 
@@ -261,7 +264,11 @@ export default function ProjectShowcase({ language }: ProjectShowcaseProps) {
                     )}
 
                     {chapter.id === "atlas-ai-runtime" && (
-                      <AtlasOrbStatesStrip language={language} />
+                      <AtlasOrbStatesStrip
+                        language={language}
+                        selectedId={atlasOrbState}
+                        onSelectState={setAtlasOrbState}
+                      />
                     )}
 
                     {chapter.id === "atlas-desktop-shell" && (
@@ -329,8 +336,18 @@ export default function ProjectShowcase({ language }: ProjectShowcaseProps) {
                     </div>
                   </div>
 
-                  <div className="dossier-chapter__media">
-                    {imageFailed ? (
+                  <div
+                    className={`dossier-chapter__media${
+                      chapter.id === "atlas-ai-runtime" ? " dossier-chapter__media--crystal" : ""
+                    }`}
+                  >
+                    {chapter.id === "atlas-ai-runtime" ? (
+                      <AtlasCrystalOrb
+                        stateId={atlasOrbState}
+                        onSelectState={setAtlasOrbState}
+                        variant="showcase"
+                      />
+                    ) : imageFailed ? (
                       <div
                         className={`dossier-chapter__fallback dossier-chapter__fallback--${chapter.projectSlug}`}
                         role="img"
