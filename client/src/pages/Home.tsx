@@ -7,11 +7,11 @@ import {
   Copy,
   Gamepad2,
   Github,
-  Menu,
-  X,
   Youtube,
 } from "lucide-react";
 import IntroLoader from "@/components/IntroLoader";
+import TechText from "@/components/TechText";
+import StaggeredMenu from "@/components/StaggeredMenu";
 import { projects, type Project } from "@/lib/projects";
 import { Link } from "wouter";
 
@@ -64,6 +64,7 @@ const copy = {
     descriptor: "INDEPENDENT GAME STUDIO · TRICHY, TN",
     heroKicker: "WORLDS, BUILT FROM THE GROUND UP.",
     title: "BUILDING WORLDS. BREAKING LIMITS.",
+    titleLines: ["BUILDING WORLDS.", "BREAKING LIMITS."],
     tamilTitle: "உலகங்களை உருவாக்குவோம். எல்லைகளை உடைப்போம்.",
     bio: "Independent game studio & creative tech collective. We build systems that push hardware and stories that stay with you.",
     heroMeta: "INDEPENDENT / INTERACTIVE / UNBOUND",
@@ -86,6 +87,12 @@ const copy = {
     footerStatement: "SMALL TEAM. BIG SYSTEMS. ZERO FILLER.",
     menuOpen: "Open navigation",
     menuClose: "Close navigation",
+    menuWord: "MENU",
+    closeWord: "CLOSE",
+    menuSocials: "FOLLOW KORKAI",
+    menuGamesAria: "Go to the games section",
+    menuProjectsAria: "Go to the projects section",
+    menuCommunityAria: "Go to the community section",
     skip: "Skip to content",
   },
   ta: {
@@ -95,6 +102,7 @@ const copy = {
     descriptor: "சுதந்திர விளையாட்டு ஸ்டுடியோ · திருச்சி, தமிழ்நாடு",
     heroKicker: "அடித்தளத்திலிருந்து உருவாகும் உலகங்கள்.",
     title: "உலகங்களை உருவாக்குவோம். எல்லைகளை உடைப்போம்.",
+    titleLines: ["உலகங்களை உருவாக்குவோம்.", "எல்லைகளை உடைப்போம்."],
     tamilTitle: "BUILDING WORLDS. BREAKING LIMITS.",
     bio: "சுதந்திரமான விளையாட்டு ஸ்டுடியோவும் படைப்புத் தொழில்நுட்பக் கூட்டிணையும். வன்பொருளை முன்னேற்றும் அமைப்புகளையும் மனதில் நிலைக்கும் கதைகளையும் உருவாக்குகிறோம்.",
     heroMeta: "சுதந்திரம் / ஊடாடல் / எல்லையற்றது",
@@ -117,6 +125,12 @@ const copy = {
     footerStatement: "சிறிய குழு. பெரிய அமைப்புகள். தேவையற்றது ஏதுமில்லை.",
     menuOpen: "வழிசெலுத்தலைத் திற",
     menuClose: "வழிசெலுத்தலை மூடு",
+    menuWord: "மெனு",
+    closeWord: "மூடு",
+    menuSocials: "கொற்கையுடன் இணையுங்கள்",
+    menuGamesAria: "விளையாட்டுப் பகுதிக்குச் செல்க",
+    menuProjectsAria: "திட்டப் பகுதிக்குச் செல்க",
+    menuCommunityAria: "சமூகப் பகுதிக்குச் செல்க",
     skip: "உள்ளடக்கத்திற்குச் செல்க",
   },
 };
@@ -187,7 +201,6 @@ export default function Home() {
   const [language, setLanguage] = useState<Language>("en");
   const [isCopied, setIsCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [introVisible, setIntroVisible] = useState(true);
   const text = copy[language];
 
@@ -221,10 +234,6 @@ export default function Home() {
     }, 2400);
   }
 
-  function closeMenu() {
-    setMenuOpen(false);
-  }
-
   return (
     <>
     <div className="site-shell" aria-hidden={introVisible} inert={introVisible}>
@@ -234,14 +243,14 @@ export default function Home() {
         <span className="top-strip__right" lang="en">INDEPENDENT BY DESIGN <span>·</span> SINCE 2026</span>
       </div>
       <header className="site-header">
-        <a className="brand" href="#top" aria-label="KORKAI home" onClick={closeMenu}>
+        <a className="brand" href="#top" aria-label="KORKAI home">
           <BrandMark />
           <span className="brand__word">KORKAI<span lang="ta" className="brand__tamil">கொற்கை</span></span>
         </a>
-        <nav className={`main-nav${menuOpen ? " main-nav--open" : ""}`} aria-label="Main navigation">
-          <a lang={language} href="#lineup" onClick={closeMenu}><span>01</span>{text.navGames}</a>
-          <a lang={language} href="#projects" onClick={closeMenu}><span>02</span>{text.navProjects}</a>
-          <a lang={language} href="#community" onClick={closeMenu}><span>03</span>{text.navCommunity}</a>
+        <nav className="main-nav" aria-label="Main navigation">
+          <a lang={language} href="#lineup"><span>01</span>{text.navGames}</a>
+          <a lang={language} href="#projects"><span>02</span>{text.navProjects}</a>
+          <a lang={language} href="#community"><span>03</span>{text.navCommunity}</a>
         </nav>
         <div className="header-actions">
           <button
@@ -255,27 +264,69 @@ export default function Home() {
             <span className="language-toggle__divider">/</span>
             <span lang="ta" className={language === "ta" ? "is-active" : ""}>தமிழ்</span>
           </button>
-          <button
-            type="button"
-            className="menu-toggle"
-            aria-label={menuOpen ? text.menuClose : text.menuOpen}
-            lang={language}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            {menuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
+          <StaggeredMenu
+            className="korkai-staggered-menu"
+            position="right"
+            colors={["#E76F51", "#FFB703"]}
+            items={[
+              { label: text.navGames, ariaLabel: text.menuGamesAria, link: "#lineup" },
+              { label: text.navProjects, ariaLabel: text.menuProjectsAria, link: "#projects" },
+              { label: text.navCommunity, ariaLabel: text.menuCommunityAria, link: "#community" },
+            ]}
+            socialItems={[
+              { label: "Discord", link: "https://discord.com" },
+              { label: "GitHub", link: "https://github.com" },
+              { label: "Steam", link: "https://store.steampowered.com" },
+              { label: "YouTube", link: "https://youtube.com" },
+            ]}
+            displaySocials
+            displayItemNumbering
+            menuButtonColor="#F5EEE0"
+            openMenuButtonColor="#FFB703"
+            accentColor="#FFB703"
+            changeMenuColorOnOpen
+            closeOnClickAway
+            openMenuLabel={text.menuOpen}
+            closeMenuLabel={text.menuClose}
+            menuWord={text.menuWord}
+            closeWord={text.closeWord}
+            socialsLabel={text.menuSocials}
+            logoUrl="/manus-storage/async-images/w4vSsJiLCPf4WLbmythIwI/image-1.webp"
+          />
         </div>
       </header>
 
       <main id="main">
         <section className="hero" id="top" aria-labelledby="hero-title">
           <div className="hero__left">
-            <div className="eyebrow" lang={language}><span className="eyebrow__line" />{text.heroKicker}</div>
-            <div className="hero__headline-wrap">
-              <h1 id="hero-title" lang={language === "ta" ? "ta" : "en"}>
-                {language === "en" ? <>BUILDING WORLDS.<br /><span>BREAKING LIMITS.</span></> : text.title}
-              </h1>
+              <div className="eyebrow" lang={language}><span className="eyebrow__line" />{text.heroKicker}</div>
+              <div className="hero__headline-wrap">
+                <h1 id="hero-title" lang={language === "ta" ? "ta" : "en"}>
+                  {text.titleLines.map((line, index) => (
+                    <div className="hero__tech-line" key={`${language}-${index}`}>
+                      <TechText
+                        text={line}
+                        fontFamily={language === "ta" ? '"Noto Sans Tamil", sans-serif' : '"Manrope", sans-serif'}
+                        fontWeight={language === "ta" ? 700 : 800}
+                        fontSize={language === "ta" ? 74 : 96}
+                        letterSpacing={language === "ta" ? -0.045 : -0.075}
+                        color={language === "en" && index === 1 ? "#ec7354" : "#f2efe3"}
+                        accentColor="#ffb703"
+                        reveal="letter"
+                        specks={10}
+                        selection={false}
+                        labels={false}
+                        draggable={false}
+                        clickKick
+                        sweep
+                        speed={0.72}
+                        intro="none"
+                        guides={false}
+                        className="hero__tech-text"
+                      />
+                    </div>
+                  ))}
+                </h1>
               <p className={`hero__translation${language === "ta" ? " hero__translation--en" : ""}`} lang={language === "en" ? "ta" : "en"}>{text.tamilTitle}</p>
             </div>
             <p className="hero__bio" lang={language}>{text.bio}</p>

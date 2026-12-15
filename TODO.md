@@ -41,3 +41,8 @@
 - [x] MARUDHAM / மருதம் description is exactly “3D homestead survival game built in Unreal Engine 5. Set on Aethelgard Island, featuring deep seasonal crop agriculture, core hunger/thirst/health mechanics, blueprint-driven sluice gates, and active village trading routes across Oakvale, Riverfall, and Cove Point.”; Tamil description is exactly “விவசாயம் மற்றும் உயிர்வாழும் சவால்களை அடிப்படையாகக் கொண்ட Unreal Engine 5 விளையாட்டு.”; tags are [UNREAL ENGINE 5] [SURVIVAL] [HOMESTEAD]; Explore routes to `/projects/marudham`.
 - [x] PROJECT TARTARUS / ப்ராஜெக்ட் டார்டரஸ் card description, primary tech stack tags, and repository metadata come from `https://github.com/Joshua-zlitch/Project-Tartarus.git`; its EXPLORE / விளையாடவும் button routes to `/projects/tartarus`.
 - [x] Project descriptions and tech tags wrap within the 2.5D cards at desktop and mobile widths, and all three EXPLORE / விளையாடவும் buttons point to their specified project routes.
+
+## Hero text effect and staggered mobile navigation
+- [x] Use the supplied TechText effect for the English and Tamil hero headline lines, with responsive sizing and readable brand/accent colors.
+- [x] Keep the desktop navigation and ENG / தமிழ் toggle; use the supplied staggered menu as a localized mobile sidebar with KORKAI maritime styling.
+- [x] Close the drawer on Escape, click-away, or link activation, restore body scrolling, and respect reduced-motion preferences.
