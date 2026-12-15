@@ -115,6 +115,11 @@ export default function IntroLoader({ onComplete }: IntroLoaderProps) {
           <span className="intro-loader__wordmark-ta" lang="ta">கொற்கை</span>
         </div>
 
+        <div className="intro-loader__welcome" lang="ta">
+          <span className="intro-loader__vanakkam">வணக்கம்</span>
+          <p className="intro-loader__greeting">கொற்கைக்கு அன்புடன் வரவேற்கிறோம்</p>
+        </div>
+
         <div className="intro-loader__console">
           <div className="intro-loader__terminal-line" aria-hidden="true">
             <span className="intro-loader__prompt">SYS://</span>
