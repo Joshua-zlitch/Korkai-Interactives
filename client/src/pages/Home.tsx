@@ -7,15 +7,16 @@ import {
   Copy,
   Gamepad2,
   Github,
+  Globe,
   Youtube,
 } from "lucide-react";
 import FadeContent from "@/components/FadeContent";
 import HeroAeroShards from "@/components/HeroAeroShards";
 import IntroLoader from "@/components/IntroLoader";
+import ProjectShowcase from "@/components/ProjectShowcase";
 import StaggeredMenu from "@/components/StaggeredMenu";
 import TechText from "@/components/TechText";
-import { projects, type Project } from "@/lib/projects";
-import { Link } from "wouter";
+import { webWorks } from "@/lib/webWorks";
 
 type Language = "en" | "ta";
 
@@ -60,8 +61,8 @@ const features = [
 
 const copy = {
   en: {
-    navGames: "GAMES",
-    navProjects: "PROJECTS",
+    navGames: "WEB WORKS",
+    navProjects: "WORLDS",
     navCommunity: "COMMUNITY",
     descriptor: "INDEPENDENT GAME STUDIO · TRICHY, TN",
     heroKicker: "WORLDS, BUILT FROM THE GROUND UP.",
@@ -77,10 +78,12 @@ const copy = {
     copied: "COPIED TO CLIPBOARD",
     copyFailed: "COPY FAILED — SELECT COMMAND",
     feeds: "LIVE TEXT FEEDS",
-    lineupLabel: "THE LINEUP",
-    lineupTamil: "எங்களின் படைப்புகள்",
-    lineupIntro: "Three worlds in progress. Each one built to leave a mark.",
-        inDevelopment: "IN DEVELOPMENT",
+    lineupLabel: "WEB WORKS",
+    lineupTamil: "இணையப் படைப்புகள்",
+    lineupIntro: "Live websites, tools, and minor studio builds — shipped on the web for developers, retail brands, and local storefronts.",
+    visitLive: "VISIT LIVE SITE",
+    openRepo: "GITHUB",
+    liveSiteBadge: "LIVE SITE",
     engineLabel: "THE ENGINE ROOM",
     engineTamil: "தொழில்நுட்பம்",
     engineIntro: "Under the surface: the systems, signals, and stubborn details that make a world feel alive.",
@@ -91,8 +94,8 @@ const copy = {
     skip: "Skip to content",
   },
   ta: {
-    navGames: "விளையாட்டுகள்",
-    navProjects: "திட்டங்கள்",
+    navGames: "இணையப் படைப்புகள்",
+    navProjects: "உலகங்கள்",
     navCommunity: "சமூகம்",
     descriptor: "சுதந்திர விளையாட்டு ஸ்டுடியோ · திருச்சி, தமிழ்நாடு",
     heroKicker: "அடித்தளத்திலிருந்து உருவாகும் உலகங்கள்.",
@@ -108,10 +111,12 @@ const copy = {
     copied: "கிளிப்போர்டில் நகலெடுக்கப்பட்டது",
     copyFailed: "நகலெடுக்க முடியவில்லை — கட்டளையைத் தேர்ந்தெடுக்கவும்",
     feeds: "நேரலை உரைத் தகவல்கள்",
-    lineupLabel: "எங்களின் படைப்புகள்",
-    lineupTamil: "THE LINEUP",
-    lineupIntro: "உருவாகும் மூன்று உலகங்கள். ஒவ்வொன்றும் நினைவில் நிற்கும் வகையில்.",
-        inDevelopment: "உருவாக்கத்தில் உள்ளது",
+    lineupLabel: "இணையப் படைப்புகள்",
+    lineupTamil: "WEB WORKS",
+    lineupIntro: "உருவாக்குநர்கள், வணிக நிறுவனங்கள் மற்றும் கடைகளுக்காக வெளியிடப்பட்ட நேரடி வலைத்தளங்களும் கருவிகளும்.",
+    visitLive: "நேரலை தளம்",
+    openRepo: "GITHUB",
+    liveSiteBadge: "நேரலை",
     engineLabel: "தொழில்நுட்பம்",
     engineTamil: "THE ENGINE ROOM",
     engineIntro: "மேற்பரப்புக்குக் கீழே: ஓர் உலகத்தை உயிர்ப்புடன் உணரச் செய்யும் அமைப்புகள், சிக்னல்கள், நுணுக்கங்கள்.",
@@ -147,48 +152,11 @@ function SocialIcon({ name }: { name: "Discord" | "GitHub" | "Steam" | "YouTube"
   );
 }
 
-function ProjectArtwork({ visual }: { visual: Project["visual"] }) {
-  return (
-    <div className={`project-art project-art--${visual}`} aria-hidden="true">
-      {visual === "atlas" && (
-        <>
-          <div className="atlas-orbit atlas-orbit--outer" />
-          <div className="atlas-orbit atlas-orbit--inner" />
-          <div className="atlas-core" />
-          <span className="art-coordinate art-coordinate--one">13°04′N</span>
-          <span className="art-coordinate art-coordinate--two">FIELD / 01</span>
-        </>
-      )}
-      {visual === "marudham" && (
-        <>
-          <div className="field-sun" />
-          <div className="field-horizon" />
-          <div className="field-lines field-lines--back" />
-          <div className="field-lines field-lines--front" />
-          <span className="art-coordinate art-coordinate--one">SOUTH / SEASON 04</span>
-          <span className="art-coordinate art-coordinate--two">07:16 AM</span>
-        </>
-      )}
-      {visual === "tartarus" && (
-        <>
-          <div className="arena-grid" />
-          <div className="arena-ring arena-ring--one" />
-          <div className="arena-ring arena-ring--two" />
-          <div className="arena-agent arena-agent--one" />
-          <div className="arena-agent arena-agent--two" />
-          <div className="arena-agent arena-agent--three" />
-          <span className="art-coordinate art-coordinate--one">AGENT 001 / ONLINE</span>
-          <span className="art-coordinate art-coordinate--two">ROUND 00:43</span>
-        </>
-      )}
-    </div>
-  );
-}
-
 export default function Home() {
   const [language, setLanguage] = useState<Language>("en");
   const [isCopied, setIsCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
+  const [failedPreviews, setFailedPreviews] = useState<Record<string, boolean>>({});
   const [introVisible, setIntroVisible] = useState(() =>
     typeof window !== "undefined"
       ? new URLSearchParams(window.location.search).get("autostart") !== "1"
@@ -201,22 +169,22 @@ export default function Home() {
     language === "en"
       ? [
           { label: "Home", ariaLabel: "Go to top of page", link: "#top" },
-          { label: "Games", ariaLabel: "Explore KORKAI games", link: "#lineup" },
-          { label: "Projects", ariaLabel: "View KORKAI projects", link: "#projects" },
+          { label: "Web Works", ariaLabel: "Explore live websites and minor projects", link: "#lineup" },
+          { label: "Inside the Worlds", ariaLabel: "Explore Atlas, Marudham, and Project Tartarus", link: "#project-dossier" },
           { label: "Engine", ariaLabel: "View technical capabilities", link: "#engine-room" },
           { label: "Community", ariaLabel: "Join the KORKAI community", link: "#community" },
         ]
       : [
           { label: "முகப்பு", ariaLabel: "முகப்புக்குச் செல்க", link: "#top" },
-          { label: "விளையாட்டுகள்", ariaLabel: "விளையாட்டுகளைப் பார்க்க", link: "#lineup" },
-          { label: "திட்டங்கள்", ariaLabel: "திட்டங்களைப் பார்க்க", link: "#projects" },
+          { label: "இணையப் படைப்புகள்", ariaLabel: "இணையப் படைப்புகளைப் பார்க்க", link: "#lineup" },
+          { label: "படைப்புகளின் ஆழம்", ariaLabel: "திட்டங்களின் விரிவான பார்வை", link: "#project-dossier" },
           { label: "தொழில்நுட்பம்", ariaLabel: "தொழில்நுட்பத் திறன்கள்", link: "#engine-room" },
           { label: "சமூகம்", ariaLabel: "சமூகத்தில் இணைய", link: "#community" },
         ];
 
   const sidebarSocials = [
     { label: "Discord", link: "https://discord.com" },
-    { label: "GitHub", link: "https://github.com" },
+    { label: "GitHub", link: "https://github.com/Joshua-zlitch" },
     { label: "Steam", link: "https://store.steampowered.com" },
     { label: "YouTube", link: "https://youtube.com" },
   ];
@@ -274,7 +242,7 @@ export default function Home() {
           </a>
           <nav className="main-nav" aria-label="Main navigation">
             <a lang={language} href="#lineup"><span>01</span>{text.navGames}</a>
-            <a lang={language} href="#projects"><span>02</span>{text.navProjects}</a>
+            <a lang={language} href="#project-dossier"><span>02</span>{text.navProjects}</a>
             <a lang={language} href="#community"><span>03</span>{text.navCommunity}</a>
           </nav>
           <div className="header-actions">
@@ -391,7 +359,7 @@ export default function Home() {
             </div>
             <p className="hero__bio" lang={language}>{text.bio}</p>
             <div className="hero__buttons">
-              <a className="button button--accent" href="#lineup">
+              <a className="button button--accent" href="#project-dossier">
                 <span lang={language}>{text.explore}<span className="button__alt" lang={language === "en" ? "ta" : "en"}> / {language === "en" ? "விளையாடவும்" : "EXPLORE GAMES"}</span></span>
                 <ArrowRight size={16} aria-hidden="true" />
               </a>
@@ -474,15 +442,15 @@ export default function Home() {
             threshold={0.1}
           >
             <div className="section-topline">
-              <div><span className="section-kicker">01 / PORTFOLIO</span><span className="section-rule" /></div>
-              <span className="section-side-note">WORLD-BUILDING, IN THREE DIRECTIONS</span>
+              <div><span className="section-kicker">01 / WEB WORKS</span><span className="section-rule" /></div>
+              <span className="section-side-note">WEBSITES & MINOR STUDIO BUILDS</span>
             </div>
             <div className="section-heading-row">
               <div>
                 <h2 id="lineup-title" lang={language === "ta" ? "ta" : "en"}>{text.lineupLabel}<span className="heading-tamil" lang={language === "en" ? "ta" : "en"}> / {text.lineupTamil}</span></h2>
                 <p className="section-intro" lang={language}>{text.lineupIntro}</p>
               </div>
-              <span className="project-count"><b>03</b><span>PROJECTS<br />IN MOTION</span></span>
+              <span className="project-count"><b>03</b><span>LIVE<br />WEB WORKS</span></span>
             </div>
           </FadeContent>
           <FadeContent
@@ -494,30 +462,109 @@ export default function Home() {
             stagger={0.12}
             threshold={0.1}
           >
-            {projects.map((project) => (
-              <article className="project-card" key={project.number}>
-                <div className="project-card__visual-wrap">
-                  <ProjectArtwork visual={project.visual} />
-                  <div className="project-card__visual-label"><span lang="en">{language === "en" ? project.status : project.tamilStatus}</span><span className="project-card__status" lang={language}><i />{text.inDevelopment}</span></div>
-                </div>
-                <div className="project-card__content">
-                  <div className="project-card__number">{project.number}<span> / KORKAI PROJECT</span></div>
-                  <div className="project-card__title-row">
-                    <h3>{project.name}</h3>
-                    <span className="project-card__tamil" lang="ta">{project.tamilName}</span>
+            {webWorks.map((work) => {
+              const previewBroken = Boolean(failedPreviews[work.slug]);
+
+              return (
+                <article className="project-card" key={work.slug} data-webwork={work.slug}>
+                  <a
+                    className="project-card__visual-wrap"
+                    href={work.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Visit ${work.name} live site`}
+                  >
+                    {previewBroken ? (
+                      <div className="project-card__preview-fallback">
+                        <span>{work.domain}</span>
+                      </div>
+                    ) : (
+                      <img
+                        className="project-card__preview-img project-card__preview-img--ui"
+                        src={work.previewImage}
+                        alt={work.previewAlt}
+                        loading="lazy"
+                        decoding="async"
+                        onError={() =>
+                          setFailedPreviews((prev) => ({ ...prev, [work.slug]: true }))
+                        }
+                      />
+                    )}
+                    <div className="project-card__visual-label">
+                      <span lang={language}>{language === "en" ? work.category : work.tamilCategory}</span>
+                      <span className="project-card__status" lang={language}>
+                        <i />
+                        {text.liveSiteBadge}
+                      </span>
+                    </div>
+                  </a>
+                  <div className="project-card__content">
+                    <div className="project-card__repo-head">
+                      <a
+                        className="project-card__repo-handle"
+                        href={work.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <Globe size={12} aria-hidden="true" />
+                        <span>{work.domain}</span>
+                      </a>
+                      <span className="project-card__repo-branch">
+                        <span>{work.number} / 03</span>
+                      </span>
+                    </div>
+                    <div className="project-card__title-row">
+                      <h3>{work.name}</h3>
+                      <span className="project-card__tamil" lang="ta">{work.tamilName}</span>
+                    </div>
+                    <p lang={language}>{language === "en" ? work.description : work.tamilDescription}</p>
+
+                    <div className="repo-commit-line">
+                      <code>{work.highlightCode}</code>
+                      <span className="repo-commit-msg" title={work.highlightText}>
+                        {work.highlightText}
+                      </span>
+                    </div>
+
+                    <div className="project-card__bottom">
+                      <div className="project-card__meta-tags">
+                        {work.tags.map((tag, idx) => (
+                          <span className="project-card__meta-item" key={tag}>
+                            {idx > 0 && <span className="project-card__meta-sep" aria-hidden="true">·</span>}
+                            <span lang="en">{tag}</span>
+                          </span>
+                        ))}
+                      </div>
+                      <span className="project-card__identifier" aria-hidden="true">W-{work.number}</span>
+                    </div>
+
+                    <div className={`project-card__actions-row${work.repositoryUrl ? "" : " project-card__actions-row--single"}`}>
+                      <a
+                        className="project-card__explore"
+                        href={work.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <span lang={language}>{text.visitLive}</span>
+                        <ArrowUpRight size={14} aria-hidden="true" />
+                      </a>
+                      {work.repositoryUrl && (
+                        <a
+                          className="project-card__secondary-link"
+                          href={work.repositoryUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`Open ${work.repositoryHandle ?? work.name} on GitHub`}
+                        >
+                          <Github size={13} aria-hidden="true" />
+                          <span>{text.openRepo}</span>
+                        </a>
+                      )}
+                    </div>
                   </div>
-                  <p lang={language}>{language === "en" ? project.description : project.tamilDescription}</p>
-                  <div className="project-card__bottom">
-                    <div className="tag-list">{project.tags.map((tag) => <span lang="en" className="tag" key={tag}>{tag}</span>)}</div>
-                    <span className="project-card__identifier" aria-hidden="true">K-{project.number}</span>
-                  </div>
-                  <Link className="project-card__explore" href={project.route}>
-                    <span>EXPLORE <span lang="ta">/ விளையாடவும்</span></span>
-                    <ArrowUpRight size={14} aria-hidden="true" />
-                  </Link>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </FadeContent>
           <FadeContent
             className="lineup-footnote"
@@ -526,9 +573,11 @@ export default function Home() {
             ease="power2.out"
             threshold={0.1}
           >
-            <span>FIG. 01—03</span><span>BUILT IN TRICHY, TESTED EVERYWHERE</span><span>↑ SCROLL TO DISCOVER</span>
+            <span>WEB WORKS 01—03</span><span>SHADER MEDIC · COOKEBYTE · CREAMY SCROLL STORY</span><span>↑ SCROLL FOR WORLDS</span>
           </FadeContent>
         </section>
+
+        <ProjectShowcase language={language} />
 
         <section className="engine-room" id="engine-room" aria-labelledby="engine-title">
           <div className="engine-room__backdrop" aria-hidden="true"><span /><span /><span /></div>
@@ -540,7 +589,7 @@ export default function Home() {
             threshold={0.1}
           >
             <div className="section-topline section-topline--dark">
-              <div><span className="section-kicker">02 / CAPABILITIES</span><span className="section-rule" /></div>
+              <div><span className="section-kicker">03 / CAPABILITIES</span><span className="section-rule" /></div>
               <span className="section-side-note">WHERE WORLDS MEET HARDWARE</span>
             </div>
             <div className="section-heading-row section-heading-row--dark">
@@ -607,7 +656,7 @@ export default function Home() {
           <div className="footer-socials" aria-label="Social links">
             {[
               { name: "Discord" as const, href: "https://discord.com" },
-              { name: "GitHub" as const, href: "https://github.com" },
+              { name: "GitHub" as const, href: "https://github.com/Joshua-zlitch" },
               { name: "Steam" as const, href: "https://store.steampowered.com" },
               { name: "YouTube" as const, href: "https://youtube.com" },
             ].map((social) => (

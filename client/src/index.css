@@ -846,3 +846,710 @@ a { color: inherit; text-decoration: none; }
   }
 }
 
+/* Project Deep Dive elaboration section + sticky right-side BranchedMenu */
+.project-dossier {
+  position: relative;
+  padding: 96px 4.6vw 112px;
+  background: linear-gradient(180deg, #071615 0%, #091b19 52%, #071615 100%);
+  color: #f3efe4;
+  border-bottom: 1px solid var(--rule-dark);
+}
+.dossier-header {
+  margin-bottom: 62px;
+}
+.project-dossier__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 264px;
+  gap: clamp(36px, 5vw, 84px);
+  align-items: start;
+}
+.project-dossier__chapters {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(72px, 7.5vw, 116px);
+  min-width: 0;
+}
+.dossier-chapter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
+  gap: clamp(28px, 4.2vw, 68px);
+  align-items: center;
+  padding: 12px 0;
+}
+.dossier-chapter--reverse {
+  grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);
+}
+.dossier-chapter--reverse .dossier-chapter__media {
+  order: -1;
+}
+.dossier-chapter__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 15px;
+  max-width: 470px;
+}
+.dossier-chapter__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--teal);
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.dossier-chapter__title {
+  margin: 0;
+  color: #f3efe4;
+  font: 700 clamp(24px, 2.3vw, 34px)/1.18 var(--display);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.dossier-chapter__title[lang="ta"] {
+  font-family: "Noto Sans Tamil", sans-serif;
+  line-height: 1.38;
+  letter-spacing: -.01em;
+}
+.dossier-chapter__description {
+  margin: 0;
+  color: #a9bbb2;
+  font-size: 15px;
+  line-height: 1.78;
+  letter-spacing: .008em;
+}
+.dossier-chapter__details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 4px;
+  color: #7d968b;
+  font: 500 11px/1.45 var(--mono);
+  letter-spacing: .04em;
+}
+.dossier-chapter__detail-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.dossier-chapter__sep {
+  color: rgba(236, 115, 84, .75);
+}
+.dossier-chapter__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 22px;
+  margin-top: 8px;
+}
+.dossier-chapter__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 0;
+  color: var(--signal-bright);
+  font: 600 11px/1 var(--mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(236, 115, 84, .32);
+  transition: color .2s ease, border-color .2s ease;
+}
+.dossier-chapter__link:hover {
+  color: #f3efe4;
+  border-color: #f3efe4;
+}
+.dossier-chapter__link--muted {
+  color: #bdd0c7;
+  border-color: rgba(189, 208, 199, .24);
+}
+.dossier-chapter__link--muted:hover {
+  color: var(--signal-bright);
+  border-color: var(--signal-bright);
+}
+.dossier-chapter__media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0c211f;
+  border: 1px solid rgba(231, 239, 226, .1);
+  box-shadow: 0 26px 68px rgba(0, 0, 0, .38);
+}
+.dossier-chapter__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .55s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.dossier-chapter:hover .dossier-chapter__media img {
+  transform: scale(1.025);
+}
+.dossier-chapter__fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 28px;
+  background: radial-gradient(circle at 70% 28%, rgba(95, 163, 146, .28), transparent 55%), linear-gradient(155deg, #0d2623, #071615);
+  color: #f3efe4;
+}
+.dossier-chapter__fallback span {
+  color: var(--signal-bright);
+  font: 500 11px/1 var(--mono);
+  letter-spacing: .14em;
+}
+.dossier-chapter__fallback strong {
+  font: 800 26px/1.1 var(--display);
+  letter-spacing: -.03em;
+}
+.project-dossier__sidebar {
+  position: sticky;
+  top: 118px;
+  padding: 8px 0 12px 24px;
+  border-left: 1px solid rgba(231, 239, 226, .1);
+}
+.project-dossier__nav-label {
+  display: block;
+  margin-bottom: 18px;
+  color: #7d968b;
+  font: 500 10px/1 var(--mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.korkai-branched-menu .branched-menu__head {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: -.015em;
+}
+.korkai-branched-menu .branched-menu__item {
+  font-size: 13.5px;
+}
+@media (max-width: 1080px) {
+  .project-dossier__layout {
+    grid-template-columns: 1fr;
+    gap: 44px;
+  }
+  .project-dossier__sidebar {
+    position: static;
+    order: -1;
+    padding: 20px 22px;
+    border-left: 0;
+    border: 1px solid rgba(231, 239, 226, .12);
+    background: rgba(12, 32, 30, .55);
+  }
+}
+@media (max-width: 760px) {
+  .project-dossier {
+    padding: 64px 5vw 76px;
+  }
+  .dossier-header {
+    margin-bottom: 36px;
+  }
+  .project-dossier__chapters {
+    gap: 54px;
+  }
+  .dossier-chapter,
+  .dossier-chapter--reverse {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 0;
+  }
+  .dossier-chapter--reverse .dossier-chapter__media {
+    order: 0;
+  }
+  .dossier-chapter__media {
+    aspect-ratio: 4 / 3;
+    border-radius: 14px;
+  }
+}
+
+/* Desktop clearance so fixed MENU + button never overlaps topline, count/stamp, or footnote */
+.section-topline,
+.section-heading-row,
+.lineup-footnote {
+  padding-right: 112px;
+}
+.project-card h3 {
+  letter-spacing: -.03em;
+  word-spacing: .06em;
+}
+
+/* Repository lineup cards (Atlas-Remake, Shader_Medic, Project-Tartarus) */
+.project-card__visual-wrap {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  height: clamp(190px, 18.5vw, 250px);
+  background: #0c1b19;
+  border-bottom: 1px solid #c8c9bc;
+}
+.project-card__preview-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform .5s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.project-card__preview-img--ui {
+  object-position: top center;
+}
+.project-card:hover .project-card__preview-img {
+  transform: scale(1.03);
+}
+.project-card__preview-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: linear-gradient(145deg, #132c26, #091715);
+  color: #e6e9de;
+  font: 600 11px/1.4 var(--mono);
+  letter-spacing: .08em;
+}
+.project-card__visual-label {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 26px 13px 10px;
+  background: linear-gradient(180deg, rgba(7, 22, 21, 0) 0%, rgba(7, 22, 21, .84) 68%, rgba(7, 22, 21, .94) 100%);
+  color: #f3efe4;
+  font: 600 8px/1.2 var(--mono);
+  letter-spacing: .09em;
+}
+.project-card__status i {
+  border-radius: 999px;
+  background: #ec7354;
+  box-shadow: 0 0 8px rgba(236, 115, 84, .65);
+}
+.project-card__repo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(16, 27, 25, .1);
+}
+.project-card__repo-handle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #214038;
+  font: 600 10px/1.2 var(--mono);
+  letter-spacing: .02em;
+  transition: color .2s ease;
+}
+.project-card__repo-handle:hover {
+  color: var(--signal);
+}
+.project-card__repo-branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #65766c;
+  font: 500 9px/1.2 var(--mono);
+  letter-spacing: .04em;
+}
+.repo-dot {
+  opacity: .55;
+}
+.repo-lang-block {
+  margin-top: 2px;
+  margin-bottom: 12px;
+}
+.repo-lang-bar {
+  display: flex;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  background: rgba(16, 27, 25, .12);
+  gap: 1px;
+}
+.repo-lang-bar span {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+}
+.repo-lang-bar--dark {
+  height: 6px;
+  background: rgba(231, 239, 226, .12);
+}
+.repo-lang-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 7px;
+  font: 500 9.5px/1.3 var(--mono);
+  color: #4b5e54;
+}
+.repo-lang-legend--dark {
+  margin-top: 10px;
+  color: #b7c8be;
+  font-size: 10.5px;
+}
+.repo-lang-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.repo-lang-item i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex: none;
+}
+.repo-lang-item b {
+  font-weight: 600;
+  opacity: .78;
+}
+.repo-commit-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 13px;
+  padding: 7px 9px;
+  background: rgba(16, 35, 30, .06);
+  border-left: 2px solid var(--signal);
+  font: 500 10px/1.35 var(--mono);
+  color: #2f433a;
+  min-width: 0;
+}
+.repo-commit-line code {
+  flex: none;
+  color: var(--signal);
+  font: 700 9.5px/1 var(--mono);
+  letter-spacing: .04em;
+}
+.repo-commit-msg {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.repo-commit-date {
+  flex: none;
+  color: #6b7d73;
+  font-size: 9px;
+}
+.project-card__meta-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  color: #4f6358;
+  font: 600 9px/1.4 var(--mono);
+  letter-spacing: .04em;
+}
+.project-card__meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.project-card__meta-sep {
+  color: var(--signal);
+  opacity: .7;
+}
+.project-card__actions-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-top: 12px;
+}
+.project-card__actions-row--single {
+  grid-template-columns: 1fr;
+}
+.project-card__actions-row .project-card__explore {
+  margin-top: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 9.5px;
+}
+.project-card__secondary-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #9ea89b;
+  color: #162823;
+  background: transparent;
+  font: 600 9.5px/1 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  transition: border-color .2s, background .2s, color .2s;
+}
+.project-card__secondary-link:hover {
+  border-color: var(--signal);
+  color: var(--signal);
+  background: rgba(216, 91, 63, .06);
+}
+
+/* Embedded GitHub repo telemetry inside Inside the Worlds dossier chapters */
+.dossier-repo-card {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid rgba(231, 239, 226, .13);
+  background: rgba(13, 33, 30, .72);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.dossier-repo-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dossier-repo-card__handle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #f3efe4;
+  font: 600 10.5px/1.2 var(--mono);
+  letter-spacing: .02em;
+  transition: color .2s ease;
+}
+.dossier-repo-card__handle:hover {
+  color: var(--signal-bright);
+}
+.dossier-repo-card__stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #8ea69a;
+  font: 500 9.5px/1 var(--mono);
+}
+.dossier-repo-card__commit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(231, 239, 226, .09);
+  font: 500 10px/1.35 var(--mono);
+  color: #c7d6cd;
+  min-width: 0;
+}
+.dossier-repo-card__commit code {
+  flex: none;
+  color: #ffb703;
+  font-weight: 700;
+}
+.dossier-repo-card__commit span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dossier-repo-card__commit time {
+  flex: none;
+  color: #7d968b;
+  font-size: 9px;
+}
+
+/* Enhanced ProjectDetail repository dossier */
+.project-detail__artifact {
+  padding: 0;
+  min-height: 410px;
+  transform: none;
+  border-radius: 14px;
+}
+.project-detail__preview-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.project-detail__artifact-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7, 22, 21, .72) 0%, rgba(7, 22, 21, .12) 45%, rgba(7, 22, 21, .88) 100%);
+  pointer-events: none;
+}
+.project-detail__artifact-index {
+  padding: 18px 20px 0;
+}
+.project-detail__artifact-status {
+  padding: 0 20px 18px;
+}
+.project-detail__validation {
+  margin-top: 10px !important;
+  color: #88b5a2 !important;
+  font: 500 10.5px/1.5 var(--mono);
+  letter-spacing: .04em;
+}
+.project-detail__repo-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.project-detail__inline-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.project-detail__subsystems-section,
+.project-detail__commits-section {
+  padding: 40px 0;
+  border-top: 1px solid rgba(204, 221, 208, .18);
+}
+.project-detail__section-head h2 {
+  margin: 10px 0 0;
+  color: #f0eee3;
+  font: 800 clamp(22px, 2.4vw, 32px)/1.1 var(--display);
+  letter-spacing: -.045em;
+}
+.project-detail__subsystems-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+.project-detail__subsystem-card {
+  padding: 22px 20px;
+  border: 1px solid rgba(204, 221, 208, .16);
+  background: rgba(12, 31, 28, .62);
+}
+.project-detail__subsystem-code {
+  display: inline-block;
+  color: #ec7354;
+  font: 600 9.5px/1 var(--mono);
+  letter-spacing: .12em;
+}
+.project-detail__subsystem-card h3 {
+  margin: 12px 0 0;
+  color: #f3efe4;
+  font: 700 18px/1.25 var(--display);
+  letter-spacing: -.025em;
+}
+.project-detail__subsystem-card p {
+  margin: 10px 0 0;
+  color: #b1c2b7;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.project-detail__subsystem-list {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid rgba(204, 221, 208, .12);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #d6e2d9;
+  font: 500 10.5px/1.4 var(--mono);
+}
+.project-detail__subsystem-list li::before {
+  content: "→ ";
+  color: #ffb703;
+}
+.project-detail__commit-list {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  border-top: 1px solid rgba(204, 221, 208, .14);
+}
+.project-detail__commit-row {
+  display: grid;
+  grid-template-columns: 98px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 4px;
+  border-bottom: 1px solid rgba(204, 221, 208, .12);
+  font: 500 12px/1.5 var(--mono);
+}
+.project-detail__commit-sha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffb703;
+}
+.project-detail__commit-msg {
+  color: #e6ebe3;
+  overflow-wrap: anywhere;
+}
+.project-detail__commit-date {
+  color: #82998e;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+@media (max-width: 980px) {
+  .project-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .project-detail__subsystems-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .section-topline,
+  .section-heading-row,
+  .lineup-footnote {
+    padding-right: 0;
+  }
+  .project-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .project-card__visual-wrap {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+  }
+  .project-card__visual-label {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: row;
+    align-items: center;
+    font-size: 8px;
+    padding: 24px 12px 10px;
+  }
+  .project-card__content {
+    padding: 16px 15px 15px;
+  }
+  .project-card__actions-row .project-card__explore,
+  .project-card__secondary-link {
+    min-height: 44px;
+  }
+  .project-detail__commit-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+@media (max-width: 430px) {
+  .project-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .project-card__content {
+    padding: 15px 13px 14px;
+  }
+  .project-card__actions-row {
+    grid-template-columns: 1fr;
+  }
+  .project-card__actions-row .project-card__explore,
+  .project-card__secondary-link {
+    min-height: 44px;
+    font-size: 9.5px;
+    padding: 0 12px;
+  }
+}
+
+
+
