@@ -23,14 +23,14 @@ type Language = "en" | "ta";
 const features = [
   {
     number: "01",
-    title: "Survive",
-    tamilTitle: "உயிர்வாழ்",
+    title: "Cultivate",
+    tamilTitle: "உழவு",
     category: "SYSTEMIC WORLDS",
     tamilCategory: "அமைப்புசார் உலகங்கள்",
     description:
-      "Core Unreal Engine mechanics, hunger/thirst/health architectures, and seasonal crop cycles.",
+      "Tactile Unreal Engine 5 agriculture — Thalaivai river sluice hydraulics, Umblachery bull puddling, and four Tamil crop seasons.",
     tamilDescription:
-      "Unreal Engine அடிப்படை இயக்கவியல், பசி / தாகம் / ஆரோக்கிய அமைப்புகள், பருவகாலப் பயிர் சுழற்சிகள்.",
+      "தலைவாய் மதகு நீர்ப்பாசனம், உம்பளச்சேரி காளை சேறடித்தல் மற்றும் நான்கு தமிழ் வேளாண் பருவங்களைக் கொண்ட Unreal Engine 5 அமைப்புகள்.",
     visual: "feature-orbit",
   },
   {
@@ -40,9 +40,9 @@ const features = [
     category: "AI & WEBSOCKETS",
     tamilCategory: "AI & WEBSOCKETS",
     description:
-      "FastAPI backend and Gemini LLM WebSocket integrations powering the arenas.",
+      "FastAPI WebSocket sidecars, Gemini orchestration, and the cob/1.0 loopback bridge powering the 7-god Cyber-Olympus arena.",
     tamilDescription:
-      "அரங்குகளை இயக்கும் FastAPI backend மற்றும் Gemini LLM WebSocket ஒருங்கிணைப்புகள்.",
+      "7-கடவுள் சைபர்-ஒலிம்பஸ் அரங்கை இயக்கும் FastAPI WebSocket, Gemini ஒருங்கிணைப்பு மற்றும் cob/1.0 பாதுகாப்பான இணைப்பு.",
     visual: "feature-network",
   },
   {

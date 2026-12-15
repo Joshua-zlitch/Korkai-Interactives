@@ -37,8 +37,8 @@ test("every showcase chapter has unique id, bilingual text, and local showcase a
 test("findProjectGroupIndexForChapter maps each chapter to its parent project group", () => {
   assert.equal(findProjectGroupIndexForChapter("atlas-ai-runtime"), 0);
   assert.equal(findProjectGroupIndexForChapter("atlas-desktop-shell"), 0);
-  assert.equal(findProjectGroupIndexForChapter("marudham-island"), 1);
-  assert.equal(findProjectGroupIndexForChapter("marudham-systems"), 1);
+  assert.equal(findProjectGroupIndexForChapter("marudham-oasis"), 1);
+  assert.equal(findProjectGroupIndexForChapter("marudham-hydraulics"), 1);
   assert.equal(findProjectGroupIndexForChapter("tartarus-arena"), 2);
   assert.equal(findProjectGroupIndexForChapter("tartarus-runtime"), 2);
   assert.equal(findProjectGroupIndexForChapter("nonexistent"), -1);

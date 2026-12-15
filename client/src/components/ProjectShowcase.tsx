@@ -19,6 +19,10 @@ import {
   type ShowcaseIconKey,
   type ShowcaseLanguage,
 } from "@/lib/projectShowcase";
+import {
+  TartarusPantheonStrip,
+  TartarusSchemaSummaryCard,
+} from "@/components/TartarusDesignSchema";
 
 interface ProjectShowcaseProps {
   language: ShowcaseLanguage;
@@ -44,6 +48,7 @@ const copy = {
     navTitle: "PROJECT SECTIONS",
     explore: "Open dossier",
     source: "Repository",
+    designBoard: "Design board",
   },
   ta: {
     kicker: "02 / ஆழமான பார்வை",
@@ -55,6 +60,7 @@ const copy = {
     navTitle: "திட்டப் பிரிவுகள்",
     explore: "முழு விவரம்",
     source: "மூலக் குறியீடு",
+    designBoard: "வடிவமைப்புப் பலகை",
   },
 } as const;
 
@@ -246,6 +252,14 @@ export default function ProjectShowcase({ language }: ProjectShowcaseProps) {
                       </div>
                     )}
 
+                    {chapter.id === "tartarus-arena" && (
+                      <TartarusPantheonStrip language={language} />
+                    )}
+
+                    {chapter.id === "tartarus-runtime" && (
+                      <TartarusSchemaSummaryCard language={language} />
+                    )}
+
                     <div className="dossier-chapter__details" lang={language}>
                       {details.map((detail, detailIndex) => (
                         <span key={detail} className="dossier-chapter__detail-item">
@@ -263,6 +277,17 @@ export default function ProjectShowcase({ language }: ProjectShowcaseProps) {
                         <span lang={language}>{text.explore}</span>
                         <ArrowUpRight size={14} aria-hidden="true" />
                       </Link>
+                      {chapter.designBoardUrl && (
+                        <a
+                          className="dossier-chapter__link dossier-chapter__link--muted"
+                          href={chapter.designBoardUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <span lang={language}>{text.designBoard}</span>
+                          <ArrowUpRight size={14} aria-hidden="true" />
+                        </a>
+                      )}
                       {chapter.repositoryUrl && (
                         <a
                           className="dossier-chapter__link dossier-chapter__link--muted"

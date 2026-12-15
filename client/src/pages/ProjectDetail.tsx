@@ -5,6 +5,7 @@ import FadeContent from "@/components/FadeContent";
 import { useGitHubRepos } from "@/hooks/useGitHubRepos";
 import { formatRepoDate } from "@/lib/githubRepos";
 import { projects } from "@/lib/projects";
+import { TartarusFullDesignSchema } from "@/components/TartarusDesignSchema";
 import NotFound from "@/pages/NotFound";
 
 export default function ProjectDetail({ params }: RouteComponentProps<{ slug: string }>) {
@@ -94,13 +95,26 @@ export default function ProjectDetail({ params }: RouteComponentProps<{ slug: st
                 </Link>
               </>
             ) : (
-              <Link
-                href="/#project-dossier"
-                className="project-detail__action project-detail__action--primary"
-              >
-                <span>EXPLORE ALL WORLDS</span>
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
+              <>
+                {project.liveUrl && (
+                  <a
+                    className="project-detail__action project-detail__action--primary"
+                    href={project.liveUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <span>OPEN MILANOTE DESIGN BOARD</span>
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </a>
+                )}
+                <Link
+                  href="/#project-dossier"
+                  className={`project-detail__action ${project.liveUrl ? "project-detail__action--repo" : "project-detail__action--primary"}`}
+                >
+                  <span>INSIDE THE WORLDS</span>
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </Link>
+              </>
             )}
           </div>
         </FadeContent>
@@ -207,6 +221,17 @@ export default function ProjectDetail({ params }: RouteComponentProps<{ slug: st
               </div>
             </div>
           </div>
+        </FadeContent>
+      )}
+
+      {project.slug === "tartarus" && (
+        <FadeContent
+          effect="mist"
+          duration={1.5}
+          ease="power2.out"
+          threshold={0.08}
+        >
+          <TartarusFullDesignSchema />
         </FadeContent>
       )}
 
