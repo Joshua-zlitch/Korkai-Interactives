@@ -150,7 +150,7 @@ export default function SocialPinCluster({ language }: SocialPinClusterProps) {
         radius={70}
         pinSize={38}
         rotation={0}
-        stagger={0.028}
+        stagger={0.328}
         bounce={0.22}
         surfaceColor="#0b1f1d"
         inkColor="#f3efe4"

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -85,6 +85,7 @@ export default function PinCluster({
   const [local, setLocal] = useState(defaultValue);
   const [peek, setPeek] = useState(null);
   const [page, setPage] = useState(0);
+  const [expanding, setExpanding] = useState(false);
   const reduced = useReducedMotion();
 
   const active = open ?? expanded;
@@ -97,6 +98,17 @@ export default function PinCluster({
   const visible = pins.slice(start, start + size);
   const preview = visible.find(p => p.id === peek) ?? visible.find(p => p.id === selected);
   const spring = reduced ? { duration: 0 } : { type: 'spring', duration: 0.42, bounce };
+
+  useEffect(() => {
+    if (!active || reduced) {
+      setExpanding(false);
+      return undefined;
+    }
+    setExpanding(true);
+    const totalMs = Math.max(0, (visible.length - 1) * stagger + 0.45) * 1000;
+    const timer = window.setTimeout(() => setExpanding(false), totalMs);
+    return () => window.clearTimeout(timer);
+  }, [active, reduced, stagger, visible.length]);
 
   const shift = next => {
     if (disabled || next === active) return;
@@ -240,7 +252,7 @@ export default function PinCluster({
                       opacity: active ? 1 : 0,
                       scale: !active ? 0.5 : hot ? 1.14 : 1
                     }}
-                    transition={{ ...transition, scale: spring }}
+                    transition={{ ...transition, scale: expanding && !hot ? transition : spring }}
                     whileTap={reduced || disabled ? undefined : { scale: 0.94 }}
                     style={{
                       background: paint(pin),
