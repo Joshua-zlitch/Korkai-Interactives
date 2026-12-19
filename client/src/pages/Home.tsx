@@ -5,60 +5,22 @@ import {
   ArrowUpRight,
   Check,
   Copy,
-  Gamepad2,
   Github,
   Globe,
-  Youtube,
 } from "lucide-react";
+import EngineRoomSection from "@/components/EngineRoomSection";
 import FadeContent from "@/components/FadeContent";
 import HeroAeroShards from "@/components/HeroAeroShards";
 import IntroLoader from "@/components/IntroLoader";
 import KorkaiLogoMark from "@/components/KorkaiLogoMark";
 import ProjectShowcase from "@/components/ProjectShowcase";
+import SocialPinCluster from "@/components/SocialPinCluster";
 import StaggeredMenu from "@/components/StaggeredMenu";
 import TechText from "@/components/TechText";
+import { SOCIAL_CHANNELS } from "@/lib/socialChannels";
 import { webWorks } from "@/lib/webWorks";
 
 type Language = "en" | "ta";
-
-const features = [
-  {
-    number: "01",
-    title: "Cultivate",
-    tamilTitle: "உழவு",
-    category: "SYSTEMIC WORLDS",
-    tamilCategory: "அமைப்புசார் உலகங்கள்",
-    description:
-      "Tactile Unreal Engine 5 agriculture — Thalaivai river sluice hydraulics, Umblachery bull puddling, and four Tamil crop seasons.",
-    tamilDescription:
-      "தலைவாய் மதகு நீர்ப்பாசனம், உம்பளச்சேரி காளை சேறடித்தல் மற்றும் நான்கு தமிழ் வேளாண் பருவங்களைக் கொண்ட Unreal Engine 5 அமைப்புகள்.",
-    visual: "feature-orbit",
-  },
-  {
-    number: "02",
-    title: "Connect",
-    tamilTitle: "இணை",
-    category: "AI & WEBSOCKETS",
-    tamilCategory: "AI & WEBSOCKETS",
-    description:
-      "FastAPI WebSocket sidecars, Gemini orchestration, and the cob/1.0 loopback bridge powering the 7-god Cyber-Olympus arena.",
-    tamilDescription:
-      "7-கடவுள் சைபர்-ஒலிம்பஸ் அரங்கை இயக்கும் FastAPI WebSocket, Gemini ஒருங்கிணைப்பு மற்றும் cob/1.0 பாதுகாப்பான இணைப்பு.",
-    visual: "feature-network",
-  },
-  {
-    number: "03",
-    title: "Automate",
-    tamilTitle: "தானியக்கு",
-    category: "HARDWARE & IoT",
-    tamilCategory: "HARDWARE & IoT",
-    description:
-      "Full-stack hardware capabilities, including custom ESP32 regulators and standalone GSM motor starters.",
-    tamilDescription:
-      "தனிப்பயன் ESP32 regulators மற்றும் standalone GSM motor starters உள்ளிட்ட முழு-அடுக்கு வன்பொருள் திறன்கள்.",
-    visual: "feature-circuit",
-  },
-];
 
 const copy = {
   en: {
@@ -133,19 +95,6 @@ function BrandMark() {
   return <KorkaiLogoMark className="brand-mark" />;
 }
 
-function SocialIcon({ name }: { name: "Discord" | "GitHub" | "Steam" | "YouTube" }) {
-  if (name === "Discord") return <Gamepad2 size={17} strokeWidth={1.7} aria-hidden="true" />;
-  if (name === "GitHub") return <Github size={17} strokeWidth={1.7} aria-hidden="true" />;
-  if (name === "YouTube") return <Youtube size={17} strokeWidth={1.7} aria-hidden="true" />;
-  return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M5.4 7.2 10.9 5l7.5 2.7 2.9 8-6.7 4.1-2.5-2.2-2.2.7-.9 1.6-4.2-.7-2.5-3.8 1.7-6.4 1.4-1.8Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-      <circle cx="8.6" cy="12.1" r="1.15" fill="currentColor" />
-      <circle cx="15.5" cy="12.1" r="1.15" fill="currentColor" />
-    </svg>
-  );
-}
-
 export default function Home() {
   const [language, setLanguage] = useState<Language>("en");
   const [isCopied, setIsCopied] = useState(false);
@@ -176,12 +125,10 @@ export default function Home() {
           { label: "சமூகம்", ariaLabel: "சமூகத்தில் இணைய", link: "#community" },
         ];
 
-  const sidebarSocials = [
-    { label: "Discord", link: "https://discord.com" },
-    { label: "GitHub", link: "https://github.com/Joshua-zlitch" },
-    { label: "Steam", link: "https://store.steampowered.com" },
-    { label: "YouTube", link: "https://youtube.com" },
-  ];
+  const sidebarSocials = SOCIAL_CHANNELS.map((channel) => ({
+    label: channel.label === "Personal Portfolio" ? "Portfolio" : channel.label,
+    link: channel.href,
+  }));
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -586,59 +533,13 @@ export default function Home() {
 
         <ProjectShowcase language={language} />
 
-        <section className="engine-room" id="engine-room" aria-labelledby="engine-title">
-          <div className="engine-room__backdrop" aria-hidden="true"><span /><span /><span /></div>
-          <FadeContent
-            effect="mist"
-            duration={1.5}
-            ease="power2.out"
-            stagger={0.1}
-            threshold={0.1}
-          >
-            <div className="section-topline section-topline--dark">
-              <div><span className="section-kicker">03 / CAPABILITIES</span><span className="section-rule" /></div>
-              <span className="section-side-note">WHERE WORLDS MEET HARDWARE</span>
-            </div>
-            <div className="section-heading-row section-heading-row--dark">
-              <div>
-                <h2 id="engine-title">{text.engineLabel}<span className="heading-tamil" lang={language === "en" ? "ta" : "en"}> / {text.engineTamil}</span></h2>
-                <p className="section-intro" lang={language}>{text.engineIntro}</p>
-              </div>
-              <div className="engine-stamp"><BrandMark /><span>ENGINEERED<br />IN TAMIL NADU</span></div>
-            </div>
-          </FadeContent>
-          <FadeContent
-            className="feature-list"
-            effect="mist"
-            duration={1.6}
-            ease="power2.out"
-            stagger={0.12}
-            threshold={0.1}
-          >
-            {features.map((feature) => (
-              <article className="feature-row" key={feature.number}>
-                <span className="feature-row__number">{feature.number}<span> / 03</span></span>
-                <div className={`feature-glyph ${feature.visual}`} aria-hidden="true"><i /><i /><i /><i /></div>
-                <div className="feature-row__main">
-                  <span className="feature-row__category" lang={language === "en" || feature.number !== "01" ? "en" : "ta"}>{language === "en" ? feature.category : feature.tamilCategory}</span>
-                  <h3><span lang={language}>{language === "en" ? feature.title : feature.tamilTitle}</span><span className="feature-row__alt" lang={language === "en" ? "ta" : "en"}> / {language === "en" ? feature.tamilTitle : feature.title}</span></h3>
-                </div>
-                <p className="feature-row__description" lang={language}>{language === "en" ? feature.description : feature.tamilDescription}</p>
-                <span className="feature-row__arrow" aria-hidden="true"><ArrowUpRight size={18} /></span>
-              </article>
-            ))}
-          </FadeContent>
-          <FadeContent
-            className="engine-room__closing"
-            lang={language}
-            effect="mist"
-            duration={1.2}
-            ease="power2.out"
-            threshold={0.1}
-          >
-            <span className="engine-room__closing-mark">✳</span><span>{text.principle}</span><span className="engine-room__closing-line" />
-          </FadeContent>
-        </section>
+        <EngineRoomSection
+          language={language}
+          heading={text.engineLabel}
+          tamilHeading={text.engineTamil}
+          intro={text.engineIntro}
+          principle={text.principle}
+        />
       </main>
 
       <footer className="site-footer" id="community">
@@ -666,17 +567,8 @@ export default function Home() {
             <h2 lang={language}>{language === "en" ? <>MAKE SOMETHING<br /><span lang="en">WORTH PLAYING.</span></> : <>விளையாடத் தகுந்த<br /><span lang="ta">ஒன்றை உருவாக்குவோம்.</span></>}</h2>
             <a lang={language} className="footer-join" href="https://discord.com" target="_blank" rel="noreferrer">{text.join}<ArrowUpRight size={16} /></a>
           </div>
-          <div className="footer-socials" aria-label="Social links">
-            {[
-              { name: "Discord" as const, href: "https://discord.com" },
-              { name: "GitHub" as const, href: "https://github.com/Joshua-zlitch" },
-              { name: "Steam" as const, href: "https://store.steampowered.com" },
-              { name: "YouTube" as const, href: "https://youtube.com" },
-            ].map((social) => (
-              <a href={social.href} key={social.name} target="_blank" rel="noreferrer" aria-label={social.name}>
-                <SocialIcon name={social.name} /><span lang="en">{social.name}</span><ArrowUpRight className="social-arrow" size={13} />
-              </a>
-            ))}
+          <div className="footer-socials" aria-label={language === "en" ? "Social links" : "சமூக இணைப்புகள்"}>
+            <SocialPinCluster language={language} />
           </div>
         </FadeContent>
         <FadeContent
