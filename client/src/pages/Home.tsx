@@ -16,6 +16,7 @@ import KorkaiLogoMark from "@/components/KorkaiLogoMark";
 import ProjectShowcase from "@/components/ProjectShowcase";
 import SocialPinCluster from "@/components/SocialPinCluster";
 import StaggeredMenu from "@/components/StaggeredMenu";
+import TamilScrollGallery from "@/components/TamilScrollGallery";
 import TechText from "@/components/TechText";
 import { SOCIAL_CHANNELS } from "@/lib/socialChannels";
 import { webWorks } from "@/lib/webWorks";
@@ -113,6 +114,7 @@ export default function Home() {
       ? [
           { label: "Home", ariaLabel: "Go to top of page", link: "#top" },
           { label: "Web Works", ariaLabel: "Explore live websites and minor projects", link: "#lineup" },
+          { label: "Showroom", ariaLabel: "Open the Ancient Tamil scroll gallery", link: "#showroom" },
           { label: "Inside the Worlds", ariaLabel: "Explore Atlas, Marudham, and Project Tartarus", link: "#project-dossier" },
           { label: "Engine", ariaLabel: "View technical capabilities", link: "#engine-room" },
           { label: "Community", ariaLabel: "Join the KORKAI community", link: "#community" },
@@ -120,6 +122,7 @@ export default function Home() {
       : [
           { label: "முகப்பு", ariaLabel: "முகப்புக்குச் செல்க", link: "#top" },
           { label: "இணையப் படைப்புகள்", ariaLabel: "இணையப் படைப்புகளைப் பார்க்க", link: "#lineup" },
+          { label: "மண்டபம்", ariaLabel: "தமிழர் கட்டிடக்கலை சுருள் காட்சிக்கூடம்", link: "#showroom" },
           { label: "படைப்புகளின் ஆழம்", ariaLabel: "திட்டங்களின் விரிவான பார்வை", link: "#project-dossier" },
           { label: "தொழில்நுட்பம்", ariaLabel: "தொழில்நுட்பத் திறன்கள்", link: "#engine-room" },
           { label: "சமூகம்", ariaLabel: "சமூகத்தில் இணைய", link: "#community" },
@@ -530,6 +533,8 @@ export default function Home() {
             <span>WEB WORKS 01—03</span><span>SHADER MEDIC · COOKEBYTE · CREAMY SCROLL STORY</span><span>↑ SCROLL FOR WORLDS</span>
           </FadeContent>
         </section>
+
+        <TamilScrollGallery language={language} />
 
         <ProjectShowcase language={language} />
 
