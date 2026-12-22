@@ -7,18 +7,19 @@
   max-width: 356px;
   user-select: none;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: 0;
   font-family: inherit;
-  box-shadow:
-    inset 0 0 0 1px rgba(204, 224, 214, 0.14),
-    0 18px 46px rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(226, 186, 128, 0.42);
+  outline: 1px solid rgba(236, 230, 218, 0.12);
+  outline-offset: -5px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.56);
 }
 
 .pin-map {
   position: absolute;
   inset: 5px;
   overflow: hidden;
-  border-radius: 17px;
+  border-radius: 0;
 }
 
 .pin-orbit {
@@ -40,9 +41,9 @@
   padding: 0;
   color: inherit;
   box-shadow:
-    0 0 0 1px rgba(204, 224, 214, 0.2),
-    0 8px 22px rgba(0, 0, 0, 0.46),
-    0 1px 3px rgba(0, 0, 0, 0.3);
+    0 0 0 1px rgba(226, 186, 128, 0.36),
+    0 8px 22px rgba(0, 0, 0, 0.52),
+    0 1px 3px rgba(0, 0, 0, 0.34);
   outline-offset: 2px;
 }
 
@@ -70,7 +71,7 @@
   flex-shrink: 0;
   place-items: center;
   border-radius: 999px;
-  color: #0b1917;
+  color: #050506;
 }
 
 .pin-stack {
@@ -85,7 +86,7 @@
   margin-left: -9px;
   place-items: center;
   border-radius: 999px;
-  color: #0b1917;
+  color: #050506;
 }
 
 .pin-count {
@@ -112,10 +113,10 @@
   border: 0;
   border-radius: 999px;
   padding: 0;
-  color: #081715;
+  color: #050506;
   box-shadow:
-    0 4px 14px rgba(0, 0, 0, 0.44),
-    0 1px 2px rgba(0, 0, 0, 0.28);
+    0 4px 14px rgba(0, 0, 0, 0.48),
+    0 1px 2px rgba(0, 0, 0, 0.3);
   outline-offset: 2px;
 }
 
@@ -136,19 +137,20 @@
   height: 17px;
   place-items: center;
   border-radius: 999px;
-  box-shadow: 0 0 0 1px rgba(204, 224, 214, 0.26), 0 2px 6px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 1px rgba(226, 186, 128, 0.34), 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 
 .pin-next {
   position: absolute;
   top: 12px;
   left: 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(204, 224, 214, 0.16);
-  color: inherit;
+  border-radius: 0;
+  border: 1px solid rgba(226, 186, 128, 0.32);
+  color: #ece6da;
   cursor: pointer;
   padding: 7px 10px;
   font-size: 11px;
+  font-family: var(--mono, "DM Mono", monospace);
 }
 
 .pin-details {
@@ -164,10 +166,10 @@
   max-width: calc(100% - 20px);
   align-items: center;
   gap: 10px;
-  border-radius: 14px;
+  border-radius: 0;
   padding: 7px 10px 7px 7px;
-  border: 1px solid rgba(204, 224, 214, 0.18);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(226, 186, 128, 0.3);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
   color: inherit;
   text-decoration: none;
 }
@@ -179,7 +181,7 @@
 }
 
 .pin-details--link:hover {
-  border-color: rgba(236, 115, 84, 0.55);
+  border-color: rgba(224, 109, 68, 0.65);
   transform: translateY(-1px);
 }
 

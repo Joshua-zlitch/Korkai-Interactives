@@ -6,83 +6,83 @@ export default function KorkaiVesselEmblem({ ready }: { ready: boolean }) {
       {/* Back orbital rings & orbiting telemetry sparks */}
       <svg className="intro-vessel__svg" viewBox="0 0 340 270" fill="none">
         <defs>
-          {/* Warm volumetric amber bloom */}
+          {/* Warm temple-brass volumetric aura */}
           <radialGradient id="kvAura" cx="50%" cy="48%" r="48%">
-            <stop offset="0%" stopColor="#FFB703" stopOpacity="0.34" />
-            <stop offset="45%" stopColor="#E76F51" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#08131E" stopOpacity="0" />
+            <stop offset="0%" stopColor="#E2BA80" stopOpacity="0.28" />
+            <stop offset="48%" stopColor="#E06D44" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="#020303" stopOpacity="0" />
           </radialGradient>
 
-          {/* Burnished metallic gold */}
+          {/* Burnished temple brass */}
           <linearGradient id="kvGold" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FFF2B2" />
-            <stop offset="35%" stopColor="#FFB703" />
-            <stop offset="72%" stopColor="#E07A28" />
-            <stop offset="100%" stopColor="#8C3E14" />
+            <stop offset="0%" stopColor="#F4EBD7" />
+            <stop offset="35%" stopColor="#E2BA80" />
+            <stop offset="72%" stopColor="#B87F46" />
+            <stop offset="100%" stopColor="#5D371D" />
           </linearGradient>
 
-          {/* Bright gold highlight trim */}
+          {/* Bright bone-brass rim highlight */}
           <linearGradient id="kvGoldRim" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#FFE89E" />
-            <stop offset="50%" stopColor="#FFC83D" />
-            <stop offset="100%" stopColor="#E8842C" />
+            <stop offset="0%" stopColor="#ECE6DA" />
+            <stop offset="50%" stopColor="#E2BA80" />
+            <stop offset="100%" stopColor="#C47843" />
           </linearGradient>
 
-          {/* Main sail: translucent backlit terracotta-orange to sunlit amber */}
+          {/* Main sail: parchment bone to antique terracotta */}
           <linearGradient id="kvSailMain" x1="15%" y1="5%" x2="90%" y2="95%">
-            <stop offset="0%" stopColor="#FFD166" />
-            <stop offset="28%" stopColor="#F4843F" />
-            <stop offset="68%" stopColor="#D94E28" />
-            <stop offset="100%" stopColor="#7C1E14" />
+            <stop offset="0%" stopColor="#ECE6DA" />
+            <stop offset="28%" stopColor="#E2BA80" />
+            <stop offset="68%" stopColor="#B85634" />
+            <stop offset="100%" stopColor="#4F1E14" />
           </linearGradient>
 
-          {/* Fore sail: warm crimson-gold depth */}
+          {/* Fore sail: smoked copper-terracotta */}
           <linearGradient id="kvSailFore" x1="0%" y1="15%" x2="100%" y2="85%">
-            <stop offset="0%" stopColor="#FFBC42" />
-            <stop offset="40%" stopColor="#E76F51" />
-            <stop offset="100%" stopColor="#8F281A" />
+            <stop offset="0%" stopColor="#E2BA80" />
+            <stop offset="44%" stopColor="#C85B36" />
+            <stop offset="100%" stopColor="#5E2318" />
           </linearGradient>
 
           {/* Back secondary sail */}
           <linearGradient id="kvSailBack" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#D96B2B" />
-            <stop offset="100%" stopColor="#5D1A14" />
+            <stop offset="0%" stopColor="#9A5430" />
+            <stop offset="100%" stopColor="#2F130E" />
           </linearGradient>
 
-          {/* Upper terracotta hull */}
+          {/* Upper terracotta bronze hull */}
           <linearGradient id="kvHullRed" x1="0%" y1="0%" x2="100%" y2="65%">
-            <stop offset="0%" stopColor="#F27D42" />
-            <stop offset="48%" stopColor="#C84326" />
-            <stop offset="100%" stopColor="#6D1E17" />
+            <stop offset="0%" stopColor="#C8603B" />
+            <stop offset="50%" stopColor="#7C3220" />
+            <stop offset="100%" stopColor="#35140E" />
           </linearGradient>
 
-          {/* Lower oceanic teal hull */}
+          {/* Lower smoked basalt-bronze hull */}
           <linearGradient id="kvHullTeal" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#2A8C91" />
-            <stop offset="52%" stopColor="#124E59" />
-            <stop offset="100%" stopColor="#08242E" />
+            <stop offset="0%" stopColor="#30241E" />
+            <stop offset="55%" stopColor="#16110F" />
+            <stop offset="100%" stopColor="#070606" />
           </linearGradient>
 
-          {/* Wave crest turquoise-gold */}
+          {/* Wave crest brass-terracotta */}
           <linearGradient id="kvWaveTeal" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#124E59" stopOpacity="0.1" />
-            <stop offset="30%" stopColor="#35A7A9" stopOpacity="0.95" />
-            <stop offset="65%" stopColor="#FFB703" stopOpacity="0.9" />
-            <stop offset="100%" stopColor="#124E59" stopOpacity="0.1" />
+            <stop offset="0%" stopColor="#120E0D" stopOpacity="0.1" />
+            <stop offset="30%" stopColor="#7C5941" stopOpacity="0.88" />
+            <stop offset="65%" stopColor="#E2BA80" stopOpacity="0.86" />
+            <stop offset="100%" stopColor="#120E0D" stopOpacity="0.1" />
           </linearGradient>
 
           <linearGradient id="kvWaveGold" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#E76F51" stopOpacity="0" />
-            <stop offset="35%" stopColor="#FFB703" stopOpacity="0.92" />
-            <stop offset="72%" stopColor="#48B8B0" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#124E59" stopOpacity="0" />
+            <stop offset="0%" stopColor="#E06D44" stopOpacity="0" />
+            <stop offset="35%" stopColor="#E2BA80" stopOpacity="0.92" />
+            <stop offset="72%" stopColor="#E06D44" stopOpacity="0.82" />
+            <stop offset="100%" stopColor="#1A120E" stopOpacity="0" />
           </linearGradient>
 
           {/* Animated traveling glint across sails */}
           <linearGradient id="kvSheen" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#FFF7D6" stopOpacity="0" />
-            <stop offset="50%" stopColor="#FFF7D6" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#FFF7D6" stopOpacity="0" />
+            <stop offset="0%" stopColor="#ECE6DA" stopOpacity="0" />
+            <stop offset="50%" stopColor="#ECE6DA" stopOpacity="0.38" />
+            <stop offset="100%" stopColor="#ECE6DA" stopOpacity="0" />
           </linearGradient>
 
           <clipPath id="kvMainSailClip">
@@ -105,18 +105,18 @@ export default function KorkaiVesselEmblem({ ready }: { ready: boolean }) {
         <g className="intro-vessel__orbits-back">
           <path
             d="M36 146 A134 46 0 0 1 304 146"
-            stroke="rgba(255, 183, 3, 0.36)"
+            stroke="rgba(226, 186, 128, 0.34)"
             strokeWidth="1.2"
           />
           <path
             d="M54 146 A116 38 0 0 1 286 146"
-            stroke="rgba(255, 206, 84, 0.28)"
+            stroke="rgba(236, 230, 218, 0.24)"
             strokeWidth="1"
             strokeDasharray="3 5"
           />
           <path
             d="M68 152 A102 31 0 0 1 272 152"
-            stroke="rgba(231, 111, 81, 0.25)"
+            stroke="rgba(224, 109, 68, 0.28)"
             strokeWidth="1"
           />
         </g>
@@ -204,8 +204,8 @@ export default function KorkaiVesselEmblem({ ready }: { ready: boolean }) {
             />
             <polygon
               points="164,22 168.5,33 164,39 159.5,33"
-              fill="#FFF2B2"
-              stroke="#FFB703"
+              fill="#ECE6DA"
+              stroke="#E2BA80"
               strokeWidth="1"
               filter="url(#kvGlowSoft)"
             />
@@ -233,13 +233,13 @@ export default function KorkaiVesselEmblem({ ready }: { ready: boolean }) {
               strokeWidth="2.2"
               strokeLinejoin="round"
             />
-            {/* Deep ocean-teal lower hull paneling */}
+            {/* Smoked basalt-bronze lower hull paneling */}
             <path
               d="M107 167 C134 179 182 178 228 157 C219 172 203 183 182 187 C153 192 124 185 107 167 Z"
               fill="url(#kvHullTeal)"
-              stroke="#3BB3B3"
-              strokeOpacity="0.65"
-              strokeWidth="1.4"
+              stroke="#E2BA80"
+              strokeOpacity="0.55"
+              strokeWidth="1.2"
             />
             {/* Golden sweeping gunwale accent ribbon */}
             <path
@@ -249,8 +249,8 @@ export default function KorkaiVesselEmblem({ ready }: { ready: boolean }) {
             {/* Sculpted metallic prow highlight curl */}
             <path
               d="M236 140 C246 134 252 128 258 122"
-              stroke="#FFF6CC"
-              strokeWidth="2.2"
+              stroke="#ECE6DA"
+              strokeWidth="2.1"
               strokeLinecap="round"
               filter="url(#kvGlowSoft)"
             />
@@ -283,7 +283,7 @@ export default function KorkaiVesselEmblem({ ready }: { ready: boolean }) {
           <path
             className="intro-vessel__wave-a"
             d="M118 208 C148 203 174 216 212 207"
-            stroke="rgba(72, 184, 176, 0.72)"
+            stroke="rgba(226, 186, 128, 0.68)"
             strokeWidth="2"
             strokeLinecap="round"
             fill="none"
@@ -294,32 +294,32 @@ export default function KorkaiVesselEmblem({ ready }: { ready: boolean }) {
         <g className="intro-vessel__orbits-front">
           <path
             d="M36 146 A134 46 0 0 0 304 146"
-            stroke="rgba(255, 183, 3, 0.48)"
+            stroke="rgba(226, 186, 128, 0.46)"
             strokeWidth="1.25"
           />
           <path
             d="M54 146 A116 38 0 0 0 286 146"
-            stroke="rgba(255, 206, 84, 0.34)"
+            stroke="rgba(236, 230, 218, 0.32)"
             strokeWidth="1"
             strokeDasharray="3 5"
           />
           <path
             d="M68 152 A102 31 0 0 0 272 152"
-            stroke="rgba(231, 111, 81, 0.34)"
+            stroke="rgba(224, 109, 68, 0.34)"
             strokeWidth="1.05"
           />
         </g>
 
-        {/* Animated Orbiting Golden & Coral Beacon Nodes */}
+        {/* Animated Orbiting Brass & Terracotta Beacon Nodes */}
         <g filter="url(#kvGlowSoft)">
-          <circle r="3.4" fill="#FFE699">
+          <circle r="3.4" fill="#ECE6DA">
             <animateMotion
               dur="6.5s"
               repeatCount="indefinite"
               path="M36,146 A134,46 0 1,1 304,146 A134,46 0 1,1 36,146"
             />
           </circle>
-          <circle r="2.6" fill="#E76F51">
+          <circle r="2.6" fill="#E06D44">
             <animateMotion
               dur="9.2s"
               repeatCount="indefinite"

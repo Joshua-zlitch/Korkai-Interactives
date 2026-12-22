@@ -313,7 +313,7 @@ export default function IntroLoader({ onComplete }: IntroLoaderProps) {
 
         <div className="intro-loader__console">
           <div className="intro-loader__terminal-line" aria-hidden="true">
-            <span className="intro-loader__prompt">SYS://</span>
+            <span className="intro-loader__prompt">KORKAI ·</span>
             <span className="intro-loader__typed">
               {INTRO_BOOT_LINE.slice(0, typedLength)}
             </span>
@@ -341,7 +341,7 @@ export default function IntroLoader({ onComplete }: IntroLoaderProps) {
           </div>
 
           <div className="intro-loader__console-footer" aria-hidden="true">
-            <span>MARITIME SYSTEMS / TRICHY NODE</span>
+            <span>KORKAI MANDAPAM / TRICHY</span>
             <span className={isReady ? "is-ready" : undefined}>{status}</span>
           </div>
         </div>

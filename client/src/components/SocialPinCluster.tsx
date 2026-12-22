@@ -61,48 +61,48 @@ function CoastalTrichyMap() {
           <path
             d="M 24 0 L 0 0 0 24"
             fill="none"
-            stroke="rgba(164, 206, 189, 0.08)"
+            stroke="rgba(226, 186, 128, 0.08)"
             strokeWidth="0.7"
           />
         </pattern>
         <radialGradient id={glowId} cx="50%" cy="42%" r="58%">
-          <stop offset="0%" stopColor="rgba(84, 212, 182, 0.14)" />
-          <stop offset="55%" stopColor="rgba(13, 39, 35, 0.1)" />
-          <stop offset="100%" stopColor="rgba(4, 13, 12, 0.72)" />
+          <stop offset="0%" stopColor="rgba(226, 186, 128, 0.14)" />
+          <stop offset="55%" stopColor="rgba(125, 86, 184, 0.06)" />
+          <stop offset="100%" stopColor="rgba(2, 3, 3, 0.78)" />
         </radialGradient>
       </defs>
 
-      <rect width="360" height="294" fill="#071513" />
+      <rect width="360" height="294" fill="#050607" />
       <rect width="360" height="294" fill={`url(#${gridId})`} />
 
       {/* Topographic river basin curves inspired by the Kaveri delta */}
       <g fill="none" strokeLinecap="round">
         <path
           d="M -24 94 C 54 68, 124 148, 208 118 C 280 92, 324 134, 386 112"
-          stroke="rgba(84, 212, 182, 0.16)"
+          stroke="rgba(226, 186, 128, 0.14)"
           strokeWidth="20"
         />
         <path
           d="M -24 94 C 54 68, 124 148, 208 118 C 280 92, 324 134, 386 112"
-          stroke="rgba(84, 212, 182, 0.28)"
+          stroke="rgba(226, 186, 128, 0.34)"
           strokeWidth="1.2"
           strokeDasharray="4 6"
         />
         <path
           d="M -18 214 C 76 176, 162 246, 260 198 C 308 174, 342 184, 384 166"
-          stroke="rgba(236, 115, 84, 0.14)"
+          stroke="rgba(224, 109, 68, 0.24)"
           strokeWidth="1.2"
         />
-        <circle cx="180" cy="116" r="70" stroke="rgba(204, 224, 214, 0.08)" strokeWidth="1" />
-        <circle cx="180" cy="116" r="106" stroke="rgba(204, 224, 214, 0.05)" strokeWidth="1" strokeDasharray="3 7" />
-        <line x1="180" y1="0" x2="180" y2="294" stroke="rgba(204, 224, 214, 0.05)" strokeWidth="1" />
-        <line x1="0" y1="116" x2="360" y2="116" stroke="rgba(204, 224, 214, 0.05)" strokeWidth="1" />
+        <circle cx="180" cy="116" r="70" stroke="rgba(236, 230, 218, 0.09)" strokeWidth="1" />
+        <circle cx="180" cy="116" r="106" stroke="rgba(236, 230, 218, 0.05)" strokeWidth="1" strokeDasharray="3 7" />
+        <line x1="180" y1="0" x2="180" y2="294" stroke="rgba(236, 230, 218, 0.05)" strokeWidth="1" />
+        <line x1="0" y1="116" x2="360" y2="116" stroke="rgba(236, 230, 218, 0.05)" strokeWidth="1" />
       </g>
 
       <rect width="360" height="294" fill={`url(#${glowId})`} />
 
       <g
-        fill="rgba(166, 194, 181, 0.36)"
+        fill="rgba(236, 230, 218, 0.42)"
         fontSize="8"
         fontFamily="DM Mono, monospace"
         letterSpacing="1.3"
@@ -152,8 +152,8 @@ export default function SocialPinCluster({ language }: SocialPinClusterProps) {
         rotation={0}
         stagger={0.328}
         bounce={0.22}
-        surfaceColor="#0b1f1d"
-        inkColor="#f3efe4"
+        surfaceColor="#060708"
+        inkColor="#ece6da"
         showLines
         showDetails
         ariaLabel={language === "en" ? "KORKAI social links" : "கொற்கை சமூக இணைப்புகள்"}

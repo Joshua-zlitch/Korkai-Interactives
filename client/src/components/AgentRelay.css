@@ -1,17 +1,17 @@
 .agent-relay {
-  --ar-card: #0c211f;
-  --ar-card-active: #112d2a;
-  --ar-fg: #f3efe4;
-  --ar-mute: #94afa3;
-  --ar-border: rgba(204, 224, 214, 0.14);
-  --ar-shadow: 0 0 0 1px var(--ar-border), 0 8px 24px rgba(0, 0, 0, 0.28);
+  --ar-card: #060708;
+  --ar-card-active: #0e0b0a;
+  --ar-fg: #ece6da;
+  --ar-mute: #a89f91;
+  --ar-border: rgba(226, 186, 128, 0.2);
+  --ar-shadow: 0 0 0 1px var(--ar-border), 0 10px 26px rgba(0, 0, 0, 0.44);
   color: var(--ar-fg);
   display: flex;
   align-items: center;
   width: 100%;
   max-width: 100%;
   font-size: 14px;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
 }
 
 .agent-relay__source {
@@ -21,15 +21,16 @@
   flex-shrink: 0;
   width: 58px;
   height: 58px;
-  border-radius: 16px;
+  border-radius: 0;
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--ar-tint) 42%, rgba(231, 239, 226, 0.16)),
-    0 12px 30px rgba(0, 0, 0, 0.34),
-    0 0 28px color-mix(in srgb, var(--ar-tint) 22%, transparent);
+    0 0 0 1px color-mix(in srgb, var(--ar-tint) 48%, rgba(226, 186, 128, 0.22)),
+    0 12px 30px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 4px rgba(2, 3, 3, 0.85),
+    inset 0 0 0 5px rgba(236, 230, 218, 0.14);
   background: radial-gradient(
     circle at 35% 28%,
-    color-mix(in srgb, var(--ar-tint) 18%, #102a27),
-    #081715
+    color-mix(in srgb, var(--ar-tint) 16%, #0c0a09),
+    #020303
   );
   color: var(--ar-tint);
 }
@@ -38,7 +39,7 @@
   position: absolute;
   top: calc(100% + 10px);
   font: 500 9.5px/1.2 var(--mono, "DM Mono", monospace);
-  letter-spacing: 0.12em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   max-width: 104px;
   white-space: nowrap;
@@ -69,7 +70,7 @@
   background: var(--ar-card);
   border: 0;
   box-shadow: var(--ar-shadow);
-  border-radius: 14px;
+  border-radius: 0;
   font: inherit;
   letter-spacing: inherit;
   text-align: start;
@@ -80,20 +81,20 @@
 .agent-relay__option:enabled:hover {
   background: color-mix(in srgb, var(--ar-card), var(--ar-tint) 8%);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--ar-tint) 36%, var(--ar-border)),
-    0 10px 26px rgba(0, 0, 0, 0.34);
+    0 0 0 1px color-mix(in srgb, var(--ar-tint) 42%, var(--ar-border)),
+    0 12px 28px rgba(0, 0, 0, 0.48);
 }
 
 .agent-relay__option[aria-checked='true'] {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--ar-card-active), var(--ar-tint) 16%),
-    color-mix(in srgb, var(--ar-card), var(--ar-tint) 8%)
+    color-mix(in srgb, var(--ar-card-active), var(--ar-tint) 14%),
+    color-mix(in srgb, var(--ar-card), var(--ar-tint) 5%)
   );
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--ar-tint) 58%, transparent),
-    0 12px 30px rgba(0, 0, 0, 0.36),
-    0 0 22px color-mix(in srgb, var(--ar-tint) 18%, transparent);
+    0 0 0 1px color-mix(in srgb, var(--ar-tint) 64%, transparent),
+    0 14px 32px rgba(0, 0, 0, 0.52),
+    inset 0 0 0 3px rgba(2, 3, 3, 0.35);
 }
 
 .agent-relay__option:focus-visible {
@@ -111,16 +112,17 @@
   place-items: center;
   width: 42px;
   height: 42px;
-  border-radius: 10px;
+  border-radius: 0;
   color: var(--ar-tint);
-  background: color-mix(in srgb, var(--ar-tint) 14%, #071514);
+  background: color-mix(in srgb, var(--ar-tint) 10%, #030404);
+  box-shadow: inset 0 0 0 1px rgba(226, 186, 128, 0.14);
   flex-shrink: 0;
 }
 
 .agent-relay__option[aria-checked='true'] .agent-relay__mark {
   background: var(--ar-tint);
-  color: #071615;
-  box-shadow: 0 0 16px color-mix(in srgb, var(--ar-tint) 42%, transparent);
+  color: #040404;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--ar-tint) 36%, transparent);
 }
 
 .agent-relay__text {
@@ -130,10 +132,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   line-height: 17px;
-  font-family: var(--display, "Manrope", "Noto Sans Tamil", sans-serif);
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #f3efe4;
+  font-family: var(--serif, "Cormorant Garamond", "Noto Sans Tamil", Georgia, serif);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #ece6da;
 }
 
 .agent-relay__text[lang='ta'] {
@@ -147,25 +150,25 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font-family: var(--mono, "DM Mono", monospace);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 400;
   line-height: 14px;
   color: var(--ar-mute);
-  letter-spacing: 0.01em;
+  letter-spacing: 0.04em;
   margin-top: 2px;
 }
 
 .agent-relay__option[aria-checked='true'] .agent-relay__task {
-  color: color-mix(in srgb, var(--ar-tint) 45%, #d6e4dd);
+  color: color-mix(in srgb, var(--ar-tint) 42%, #ece6da);
 }
 
 .agent-relay__indicator {
   margin-inline-start: 4px;
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: 0;
+  transform: rotate(45deg);
   background: var(--ar-tint);
-  box-shadow: 0 0 10px var(--ar-tint);
   opacity: 0;
   scale: 0.4;
   flex-shrink: 0;
@@ -180,7 +183,7 @@
   .agent-relay__source {
     width: 44px;
     height: 44px;
-    border-radius: 13px;
+    border-radius: 0;
   }
   .agent-relay__label {
     font-size: 8.5px;
@@ -196,19 +199,19 @@
   .agent-relay__option {
     gap: 8px;
     padding: 4px 10px 4px 5px;
-    border-radius: 12px;
+    border-radius: 0;
   }
   .agent-relay__mark {
     width: 36px;
     height: 36px;
-    border-radius: 9px;
+    border-radius: 0;
   }
   .agent-relay__text {
-    font-size: 12.5px;
+    font-size: 14.5px;
   }
   .agent-relay__task {
-    font-size: 9.25px;
-    letter-spacing: 0;
+    font-size: 9px;
+    letter-spacing: 0.01em;
   }
   .agent-relay__indicator {
     width: 5px;

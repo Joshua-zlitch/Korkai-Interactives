@@ -59,7 +59,7 @@ export const ENGINE_SKILLS: EngineSkill[] = [
     tamilTask: "UE5 · Phaser 4 · C++",
     domain: "SYSTEMIC SIMULATION",
     tamilDomain: "அமைப்புசார் உருவகப்படுத்துதல்",
-    color: "#54d4b6",
+    color: "#e2ba80",
     headline: "Tactile worlds driven by real rules.",
     tamilHeadline: "உண்மை விதிகளால் இயங்கும் உயிர்ப்பான உலகங்கள்.",
     summary:
@@ -153,7 +153,7 @@ export const ENGINE_SKILLS: EngineSkill[] = [
     tamilTask: "GLSL · HLSL · WebGL",
     domain: "REAL-TIME GRAPHICS",
     tamilDomain: "நிகழ்நேர வரைகலை",
-    color: "#ec7354",
+    color: "#e06d44",
     headline: "Crisp pixels, GPU math, and tactile motion.",
     tamilHeadline: "துல்லியமான GPU கணிதமும் உயிர்ப்பான இயக்கமும்.",
     summary:
@@ -200,7 +200,7 @@ export const ENGINE_SKILLS: EngineSkill[] = [
     tamilTask: "React 19 · TS · Desktop",
     domain: "WEB & NATIVE SHELLS",
     tamilDomain: "இணையம் & டெஸ்க்டாப் செயலிகள்",
-    color: "#7fa8ff",
+    color: "#d7c7ad",
     headline: "Editorial interfaces shipped as real software.",
     tamilHeadline: "வலிமையான மென்பொருளாக வெளிவரும் வடிவமைப்புகள்.",
     summary:
@@ -247,7 +247,7 @@ export const ENGINE_SKILLS: EngineSkill[] = [
     tamilTask: "ESP32 · GSM · Bridges",
     domain: "EMBEDDED ENGINEERING",
     tamilDomain: "உட்பொதிக்கப்பட்ட பொறியியல்",
-    color: "#f4b06e",
+    color: "#d98a4a",
     headline: "Software that reaches out and moves iron.",
     tamilHeadline: "உண்மையான வன்பொருளை இயக்கும் மென்பொருள்.",
     summary:

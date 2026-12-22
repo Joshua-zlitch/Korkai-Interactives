@@ -12,7 +12,7 @@ const NotFound = lazy(() => import("@/pages/NotFound"));
 function RouteFallback() {
   return (
     <div
-      style={{ minHeight: "100vh", background: "#071615" }}
+      style={{ minHeight: "100vh", background: "#020303" }}
       aria-busy="true"
       aria-label="Loading page"
     />

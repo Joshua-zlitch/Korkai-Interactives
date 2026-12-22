@@ -44,8 +44,8 @@ interface FallbackCanvasProps {
 const TAU = Math.PI * 2;
 const FALLBACK_SHARD_CAP = 560;
 const FRAME_INTERVAL_MS = 1000 / 30;
-const GOLD_RGB: RgbColor = [255, 209, 102];
-const DEEP_SHADOW_RGB: RgbColor = [6, 26, 24];
+const GOLD_RGB: RgbColor = [226, 186, 128];
+const DEEP_SHADOW_RGB: RgbColor = [6, 5, 6];
 
 function createGlowSprite(rgb: RgbColor): HTMLCanvasElement | null {
   if (typeof document === "undefined") return null;
@@ -96,8 +96,8 @@ function AeroShardsCanvasFallback({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const shardRgb = parseHexColor(shardColor, [110, 218, 192]);
-    const accentRgb = parseHexColor(accentColor, [255, 120, 79]);
+    const shardRgb = parseHexColor(shardColor, [226, 186, 128]);
+    const accentRgb = parseHexColor(accentColor, [224, 109, 68]);
     const tealGlowSprite = createGlowSprite(shardRgb);
     const coralGlowSprite = createGlowSprite(accentRgb);
     const goldGlowSprite = createGlowSprite(GOLD_RGB);
@@ -370,10 +370,10 @@ function AeroShardsCanvasFallback({
         height * 0.46,
         Math.max(width, height) * 0.72
       );
-      bgGlowPrimary.addColorStop(0, `rgba(${shardRgb[0]}, ${shardRgb[1]}, ${shardRgb[2]}, 0.28)`);
-      bgGlowPrimary.addColorStop(0.38, `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, 0.14)`);
-      bgGlowPrimary.addColorStop(0.72, `rgba(14, 52, 46, 0.12)`);
-      bgGlowPrimary.addColorStop(1, "rgba(7, 22, 21, 0)");
+      bgGlowPrimary.addColorStop(0, `rgba(${shardRgb[0]}, ${shardRgb[1]}, ${shardRgb[2]}, 0.22)`);
+      bgGlowPrimary.addColorStop(0.38, `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, 0.12)`);
+      bgGlowPrimary.addColorStop(0.72, `rgba(125, 86, 184, 0.09)`);
+      bgGlowPrimary.addColorStop(1, "rgba(2, 3, 3, 0)");
       ctx.fillStyle = bgGlowPrimary;
       ctx.fillRect(0, 0, width, height);
 
@@ -385,9 +385,9 @@ function AeroShardsCanvasFallback({
         height * 0.72,
         Math.max(width, height) * 0.46
       );
-      bgGlowSecondary.addColorStop(0, `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, 0.16)`);
+      bgGlowSecondary.addColorStop(0, `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, 0.14)`);
       bgGlowSecondary.addColorStop(0.5, `rgba(${GOLD_RGB[0]}, ${GOLD_RGB[1]}, ${GOLD_RGB[2]}, 0.06)`);
-      bgGlowSecondary.addColorStop(1, "rgba(7, 22, 21, 0)");
+      bgGlowSecondary.addColorStop(1, "rgba(2, 3, 3, 0)");
       ctx.fillStyle = bgGlowSecondary;
       ctx.fillRect(0, 0, width, height);
 
@@ -553,14 +553,14 @@ function AeroShardsCanvasFallback({
             0.14 * Math.sin(clock * shard.flutterSpeed * 0.72 + shard.flutterPhase) +
             shard.flash * 0.6 * shard.sign;
 
-          // Jewel-toned coastal crystal palette: sea-glass teal, fiery ember coral, rare gold glint
+          // Mandapam stone-and-brass palette: antique brass, terracotta vermilion, twilight amethyst glint
           const heightMix = clamp(0.5 + ny * 0.45, 0, 1);
           const colorBias = clamp(heightMix * 0.54 + shard.tint * 0.46, 0, 1);
           const tealCoral =
             colorBias > 0.56
-              ? mixRgb(shardRgb, [42, 168, 144], (colorBias - 0.56) * 0.9)
+              ? mixRgb(shardRgb, [236, 230, 218], (colorBias - 0.56) * 0.7)
               : colorBias < 0.36
-                ? mixRgb(accentRgb, [215, 76, 48], (0.36 - colorBias) * 0.8)
+                ? mixRgb(accentRgb, [125, 86, 184], (0.36 - colorBias) * 0.65)
                 : mixRgb(accentRgb, shardRgb, (colorBias - 0.36) / 0.2);
           const goldFactor = shard.tint > 0.9 ? (shard.tint - 0.9) * 5.2 : 0;
           const baseCol = goldFactor > 0 ? mixRgb(tealCoral, GOLD_RGB, clamp(goldFactor, 0, 0.58)) : tealCoral;
@@ -715,8 +715,8 @@ function AeroShardsCanvasFallback({
           halfH,
           Math.max(width, height) * 0.76
         );
-        vGrad.addColorStop(0, "rgba(7, 22, 21, 0)");
-        vGrad.addColorStop(1, `rgba(7, 22, 21, ${clamp(vignette * 1.25, 0, 0.62)})`);
+        vGrad.addColorStop(0, "rgba(2, 3, 3, 0)");
+        vGrad.addColorStop(1, `rgba(2, 3, 3, ${clamp(vignette * 1.25, 0, 0.66)})`);
         ctx.fillStyle = vGrad;
         ctx.fillRect(0, 0, width, height);
       }
@@ -784,8 +784,8 @@ export default function HeroAeroShards(props: Partial<AeroShardsProps>) {
       typeof window !== "undefined" && (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false),
   });
 
-  const shardColor = props.shardColor ?? "#54D4B6";
-  const accentColor = props.accentColor ?? "#FF6E44";
+  const shardColor = props.shardColor ?? "#E2BA80";
+  const accentColor = props.accentColor ?? "#E06D44";
   const placement = props.placement ?? "full";
   const material = props.material ?? "glass";
   const markers = props.markers ?? "plus";

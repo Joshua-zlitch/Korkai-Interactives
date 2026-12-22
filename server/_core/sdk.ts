@@ -30,12 +30,23 @@ const GET_USER_INFO_WITH_JWT_PATH = `/webdev.v1.WebDevAuthPublicService/GetUserI
 
 class OAuthService {
   constructor(private client: ReturnType<typeof axios.create>) {
-    console.log("[OAuth] Initialized with baseURL:", ENV.oAuthServerUrl);
-    if (!ENV.oAuthServerUrl) {
-      console.error(
-        "[OAuth] ERROR: MANUS_OAUTH_API_URL is not configured! Set MANUS_OAUTH_API_URL environment variable."
+    if (ENV.oAuthServerUrl) {
+      console.log("[OAuth] Initialized with baseURL:", ENV.oAuthServerUrl);
+    }
+  }
+
+  get isConfigured(): boolean {
+    return ENV.oAuthServerUrl.trim().length > 0;
+  }
+
+  private getBaseUrl(): string {
+    const baseUrl = ENV.oAuthServerUrl.trim();
+    if (!baseUrl) {
+      throw new Error(
+        "OAuth is not configured (MANUS_OAUTH_API_URL is missing)"
       );
     }
+    return baseUrl;
   }
 
   private decodeState(state: string): string {
@@ -55,7 +66,8 @@ class OAuthService {
 
     const { data } = await this.client.post<ExchangeTokenResponse>(
       EXCHANGE_TOKEN_PATH,
-      payload
+      payload,
+      { baseURL: this.getBaseUrl() }
     );
 
     return data;
@@ -68,7 +80,8 @@ class OAuthService {
       GET_USER_INFO_PATH,
       {
         accessToken: token.accessToken,
-      }
+      },
+      { baseURL: this.getBaseUrl() }
     );
 
     return data;
@@ -77,7 +90,6 @@ class OAuthService {
 
 const createOAuthHttpClient = (): AxiosInstance =>
   axios.create({
-    baseURL: ENV.oAuthServerUrl,
     timeout: AXIOS_TIMEOUT_MS,
   });
 
@@ -88,6 +100,10 @@ class SDKServer {
   constructor(client: AxiosInstance = createOAuthHttpClient()) {
     this.client = client;
     this.oauthService = new OAuthService(this.client);
+  }
+
+  get isOAuthConfigured(): boolean {
+    return this.oauthService.isConfigured;
   }
 
   private deriveLoginMethod(
@@ -235,6 +251,13 @@ class SDKServer {
   async getUserInfoWithJwt(
     jwtToken: string
   ): Promise<GetUserInfoWithJwtResponse> {
+    const baseUrl = ENV.oAuthServerUrl.trim();
+    if (!baseUrl) {
+      throw new Error(
+        "OAuth is not configured (MANUS_OAUTH_API_URL is missing)"
+      );
+    }
+
     const payload: GetUserInfoWithJwtRequest = {
       jwtToken,
       projectId: ENV.appId,
@@ -242,7 +265,8 @@ class SDKServer {
 
     const { data } = await this.client.post<GetUserInfoWithJwtResponse>(
       GET_USER_INFO_WITH_JWT_PATH,
-      payload
+      payload,
+      { baseURL: baseUrl }
     );
 
     const loginMethod = this.deriveLoginMethod(

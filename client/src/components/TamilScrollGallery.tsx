@@ -19,6 +19,7 @@ import {
   TAMIL_MONUMENTS,
   computeArchPresentation,
   computeMandapamBayZ,
+  computeMandapamStandProgress,
   computePlatePresentation,
   computeShowroomProgress,
   computeWingGateAlpha,
@@ -26,6 +27,9 @@ import {
   type MandapamStop,
   type ShowroomLanguage,
 } from "@/lib/showroomPlates";
+import MandapamStoneShaderCanvas from "@/components/MandapamStoneShaderCanvas";
+
+const YALI_RELIEF_URL = "/assets/showroom/tamil_yali_relief_wall_1797864785688.jpg";
 
 interface TamilScrollGalleryProps {
   language: ShowroomLanguage;
@@ -101,6 +105,7 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
   const [isTouring, setIsTouring] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [showWall, setShowWall] = useState(false);
 
   languageRef.current = language;
 
@@ -217,7 +222,15 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
           continue;
         }
 
-        const pres = computePlatePresentation(i, camZ, STOP_SPACING, PLATE_ANCHOR_Z);
+        const dodgeDir: -1 | 1 =
+          stop.kind === "preview" ? (stop.side === "left" ? -1 : 1) : i % 2 === 0 ? 1 : -1;
+        const pres = computePlatePresentation(
+          i,
+          camZ,
+          STOP_SPACING,
+          PLATE_ANCHOR_Z,
+          dodgeDir
+        );
         const finalOpacity = Number((pres.opacity * gateAlpha).toFixed(3));
 
         if (!pres.visible || finalOpacity <= 0.004) {
@@ -235,24 +248,28 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
           continue;
         }
 
-        const xOffset =
+        const baseX =
           mobile || stop.kind === "info"
             ? 0
             : stop.side === "right"
               ? 120
               : -120;
+        const dodgeScale = mobile ? 0.56 : 1;
+        const xOffset = baseX + pres.dodgeX * dodgeScale;
         const yOffset = mobile ? -8 : stop.kind === "info" ? -4 : 10;
         const swayDeg =
           reduced || stop.kind === "info"
             ? 0
             : Math.sin(camZ * 0.0022 + i * 1.9) * 0.35;
+        const yawDeg = reduced ? 0 : pres.dodgeYawDeg;
 
         node.style.visibility = "visible";
         node.style.opacity = String(finalOpacity);
         node.style.zIndex = String(Math.round(5000 + pres.relZ));
-        node.style.transform = `translate3d(${xOffset}px, ${yOffset}px, ${pres.relZ.toFixed(1)}px) rotateZ(${swayDeg.toFixed(2)}deg)`;
+        node.style.transform = `translate3d(${xOffset.toFixed(1)}px, ${yOffset}px, ${pres.relZ.toFixed(1)}px) rotateY(${yawDeg.toFixed(2)}deg) rotateZ(${swayDeg.toFixed(2)}deg)`;
         node.style.setProperty("--sg-burin", `${pres.burinPx}px`);
         node.style.setProperty("--sg-focus", pres.focus.toFixed(3));
+        node.setAttribute("data-collision-dodge", (pres.dodgeX * dodgeScale).toFixed(1));
         node.removeAttribute("aria-hidden");
 
         const prevActive = stopActiveRefs.current[i];
@@ -347,15 +364,38 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
       const scrollable = Math.max(1, hall.offsetHeight - holdPx - window.innerHeight);
       const segHeight = scrollable / Math.max(1, MANDAPAM_STOPS.length - 1);
       const state = computeShowroomProgress(-rect.top - holdPx, segHeight, MANDAPAM_STOPS.length);
+      const stand = computeMandapamStandProgress(
+        state.normalizedProgress,
+        MANDAPAM_STOPS.length,
+        10,
+        0.1
+      );
 
-      targetCamRef.current = state.normalizedProgress * MAX_CAM_Z;
+      targetCamRef.current = stand.effectiveNormalizedProgress * MAX_CAM_Z;
+      if (sectionRef.current) {
+        sectionRef.current.setAttribute("data-stand-state", stand.standingAt);
+        sectionRef.current.setAttribute(
+          "data-dist-prev-units",
+          stand.distFromPrevUnits.toFixed(2)
+        );
+        sectionRef.current.setAttribute(
+          "data-dist-front-units",
+          stand.distToFrontUnits.toFixed(2)
+        );
+      }
       if (Math.abs(targetCamRef.current - currentCamRef.current) > STOP_SPACING * 2.4) {
         currentCamRef.current = targetCamRef.current;
         applyScene(currentCamRef.current);
       }
-      if (state.activeIndex !== activeIndexRef.current) {
-        activeIndexRef.current = state.activeIndex;
-        setActiveIndex(state.activeIndex);
+      const nextActive =
+        stand.standingAt === "previous"
+          ? stand.prevIndex
+          : stand.standingAt === "front"
+            ? stand.nextIndex
+            : state.activeIndex;
+      if (nextActive !== activeIndexRef.current) {
+        activeIndexRef.current = nextActive;
+        setActiveIndex(nextActive);
       }
       wakeLoop();
     };
@@ -532,6 +572,8 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
       data-active-kind={activeStop.kind}
       data-active-index={activeIndex}
       data-active-monument={activeMonument.id}
+      data-segment-units="10"
+      data-stand-threshold="0.1"
     >
       {/* First-person 3D Ancient Tamil Mandapam walkthrough corridor */}
       <div
@@ -592,6 +634,17 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
                           decoding="async"
                           draggable={false}
                         />
+                        {bayIndex % 2 === 0 && (
+                          <div className="sg-yali-relief">
+                            <img
+                              src={YALI_RELIEF_URL}
+                              alt=""
+                              loading={bayIndex < 2 ? "eager" : "lazy"}
+                              decoding="async"
+                              draggable={false}
+                            />
+                          </div>
+                        )}
                       </div>
                       <div className="sg-face sg-face--right">
                         <img
@@ -601,6 +654,17 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
                           decoding="async"
                           draggable={false}
                         />
+                        {bayIndex % 2 === 1 && (
+                          <div className="sg-yali-relief">
+                            <img
+                              src={YALI_RELIEF_URL}
+                              alt=""
+                              loading={bayIndex < 2 ? "eager" : "lazy"}
+                              decoding="async"
+                              draggable={false}
+                            />
+                          </div>
+                        )}
                       </div>
                       <div className="sg-face sg-face--ceiling">
                         <img
@@ -634,6 +698,18 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
             />
             <div className="sg-arch-fog" />
             <div className="sg-sanctum-glow" />
+
+            {/* Real-time WebGL tangent-space normal map & dynamic specular glint shader */}
+            <MandapamStoneShaderCanvas
+              sectionRef={sectionRef}
+              camZRef={currentCamRef}
+              lookRef={lookCurrentRef}
+              isInViewRef={isInViewRef}
+              bayCount={BAY_COUNT}
+              sculpturesUrl={MANDAPAM_TEXTURES.sculptures}
+              scripturesUrl={MANDAPAM_TEXTURES.scriptures}
+              yaliUrl={YALI_RELIEF_URL}
+            />
           </div>
 
           {/* Unified 3D foreground layer: pure-art Kovil arches + info placards + preview plates */}
@@ -659,7 +735,12 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
                         }}
                         className={`sg-arch-frame sg-arch-frame--${stop.archRole}${isEntry ? " is-active" : ""}`}
                       >
+                        <div className="sg-arch-hood" aria-hidden="true" />
                         <div className="sg-arch-void-hole" aria-hidden="true" />
+                        <div className="sg-arch-wing-ext sg-arch-wing-ext--left" aria-hidden="true" />
+                        <div className="sg-arch-wing-ext sg-arch-wing-ext--right" aria-hidden="true" />
+                        <div className="sg-arch-plinth" aria-hidden="true" />
+                        <div className="sg-arch-door-glow" aria-hidden="true" />
                         <img
                           className="sg-arch-img"
                           src={stop.image}
@@ -999,9 +1080,20 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
             </nav>
 
             <div className="sg-hud-controls">
-              <a href="#showroom-wall" className="sg-jump-link">
-                {language === "en" ? "All nine" : "அனைத்து 9"}
-              </a>
+              <button
+                type="button"
+                className="sg-jump-link"
+                onClick={() => {
+                  setShowWall(true);
+                  window.requestAnimationFrame(() => {
+                    document
+                      .getElementById("showroom-wall")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  });
+                }}
+              >
+                {language === "en" ? "படைப்புகள்" : "படைப்புகள்"}
+              </button>
               <button
                 type="button"
                 className="sg-tour-btn"
@@ -1025,72 +1117,112 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
         <div ref={entryHoldRef} className="sg-entry-hold" aria-hidden="true" />
       </div>
 
-      {/* Contact-sheet wall featuring all 9 preview plates (3 web + 6 major) */}
-      <div className="sg-wall-section" id="showroom-wall">
-        <div className="sg-wall-head">
-          <div>
-            <span className="sg-kicker">
-              {language === "en"
-                ? "CONTACT SHEET · WEB WORKS & MAJOR PROJECTS"
-                : "முழுப் பட்டியல் · இணையம் & முதன்மைப் படைப்புகள்"}
+      {/* Contact-sheet wall tucked behind a carved-stone படைப்புகள் (Padaippugal) toggle button */}
+      <div className="sg-wall-section" id="showroom-wall" data-wall-open={showWall ? "true" : "false"}>
+        <div className="sg-wall-toggle-bar">
+          <button
+            type="button"
+            className="sg-wall-toggle-btn"
+            data-testid="padaippugal-toggle"
+            aria-expanded={showWall}
+            aria-controls="showroom-wall-panel"
+            onClick={() => setShowWall((prev) => !prev)}
+          >
+            <span className="sg-corner sg-corner--tl" aria-hidden="true" />
+            <span className="sg-corner sg-corner--tr" aria-hidden="true" />
+            <span className="sg-corner sg-corner--bl" aria-hidden="true" />
+            <span className="sg-corner sg-corner--br" aria-hidden="true" />
+            <span className="sg-wall-toggle-tamil" lang="ta">படைப்புகள்</span>
+            <span className="sg-wall-toggle-meta">
+              {showWall
+                ? language === "en"
+                  ? "HIDE ARCHIVE"
+                  : "மறைக்க"
+                : language === "en"
+                  ? "PADAIPPUGAL · 9 PREVIEWS"
+                  : "9 காட்சித் தகடுகள்"}
             </span>
-            <h3 className="sg-wall-title" lang={language}>
-              {language === "en" ? "All nine previews" : "ஒன்பது காட்சித் தகடுகள்"}
-            </h3>
-          </div>
-          <p className="sg-wall-note" lang={language}>
-            {language === "en"
-              ? "Hover or focus any etching to slice open the full-color plate. Click to inspect full size."
-              : "வண்ணக் காட்சியைத் திறக்க எந்தப் படத்தின் மீதும் நகர்த்தவும்; முழு அளவில் பார்க்க கிளிக் செய்யவும்."}
-          </p>
+          </button>
         </div>
 
-        <ul className="sg-wall-grid">
-          {MANDAPAM_PREVIEW_STOPS.map((plate, i) => (
-            <li
-              key={plate.id}
-              style={{ "--sg-ratio": plate.ratio } as CSSProperties}
-            >
-              <button
-                type="button"
-                className="sg-shot"
-                aria-label={`Open ${plate.fileTag} full size`}
-                onClick={(e) => openLightbox(i, e.currentTarget)}
-              >
-                {failedImages[plate.id] ? (
-                  <span className="sg-fallback">{plate.title}</span>
-                ) : (
-                  <>
-                    <img
-                      className="sg-shot-cut"
-                      src={plate.image}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      aria-hidden="true"
-                      onError={() =>
-                        setFailedImages((prev) => ({ ...prev, [plate.id]: true }))
-                      }
-                    />
-                    <span className="sg-shot-grooves" aria-hidden="true" />
-                    <img
-                      className="sg-shot-img"
-                      src={plate.image}
-                      alt={`${plate.title}: ${plate.caption}`}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                    />
-                  </>
-                )}
-                <span className="sg-shot-tag" aria-hidden="true">
-                  {plate.fileTag}
+        {showWall && (
+          <div id="showroom-wall-panel" className="sg-wall-panel">
+            <div className="sg-wall-head">
+              <div>
+                <span className="sg-kicker">
+                  {language === "en"
+                    ? "CONTACT SHEET · WEB WORKS & MAJOR PROJECTS"
+                    : "முழுப் பட்டியல் · இணையம் & முதன்மைப் படைப்புகள்"}
                 </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+                <h3 className="sg-wall-title" lang={language}>
+                  {language === "en" ? "Padaippugal · All nine previews" : "படைப்புகள் · ஒன்பது காட்சித் தகடுகள்"}
+                </h3>
+              </div>
+              <div className="sg-wall-head__actions">
+                <p className="sg-wall-note" lang={language}>
+                  {language === "en"
+                    ? "Hover or focus any etching to slice open the full-color plate. Click to inspect full size."
+                    : "வண்ணக் காட்சியைத் திறக்க எந்தப் படத்தின் மீதும் நகர்த்தவும்; முழு அளவில் பார்க்க கிளிக் செய்யவும்."}
+                </p>
+                <button
+                  type="button"
+                  className="sg-wall-close-btn"
+                  onClick={() => setShowWall(false)}
+                >
+                  <X size={14} aria-hidden="true" />
+                  <span>{language === "en" ? "Hide" : "மூடு"}</span>
+                </button>
+              </div>
+            </div>
+
+            <ul className="sg-wall-grid">
+              {MANDAPAM_PREVIEW_STOPS.map((plate, i) => (
+                <li
+                  key={plate.id}
+                  style={{ "--sg-ratio": plate.ratio } as CSSProperties}
+                >
+                  <button
+                    type="button"
+                    className="sg-shot"
+                    aria-label={`Open ${plate.fileTag} full size`}
+                    onClick={(e) => openLightbox(i, e.currentTarget)}
+                  >
+                    {failedImages[plate.id] ? (
+                      <span className="sg-fallback">{plate.title}</span>
+                    ) : (
+                      <>
+                        <img
+                          className="sg-shot-cut"
+                          src={plate.image}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          aria-hidden="true"
+                          onError={() =>
+                            setFailedImages((prev) => ({ ...prev, [plate.id]: true }))
+                          }
+                        />
+                        <span className="sg-shot-grooves" aria-hidden="true" />
+                        <img
+                          className="sg-shot-img"
+                          src={plate.image}
+                          alt={`${plate.title}: ${plate.caption}`}
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                        />
+                      </>
+                    )}
+                    <span className="sg-shot-tag" aria-hidden="true">
+                      {plate.fileTag}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       {/* Native fullscreen lightbox */}

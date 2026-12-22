@@ -726,6 +726,114 @@ export function computeShowroomProgress(
   return { activeIndex, segmentProgress, normalizedProgress };
 }
 
+export interface MandapamStandState {
+  segmentUnits: number;
+  standThresholdUnits: number;
+  prevIndex: number;
+  nextIndex: number;
+  distFromPrevUnits: number;
+  distToFrontUnits: number;
+  standingAt: "previous" | "front" | "between";
+  effectiveStopFloat: number;
+  effectiveNormalizedProgress: number;
+}
+
+/**
+ * Models each adjacent panel span as 10 units (0 at previous panel, 10 at front panel).
+ * Whenever the user is within 0.1 units of the previous panel (u <= 0.1) or within
+ * 0.1 units of the front panel (10 - u <= 0.1), locks progress squarely onto that panel
+ * so the user stands cleanly in front of it instead of hovering slightly off-center.
+ */
+export function computeMandapamStandProgress(
+  rawNormalizedProgress: number,
+  totalStops: number,
+  segmentUnits = 10,
+  standThresholdUnits = 0.1
+): MandapamStandState {
+  const safeSegments = Math.max(1, totalStops - 1);
+  if (totalStops <= 1 || segmentUnits <= 0) {
+    return {
+      segmentUnits,
+      standThresholdUnits,
+      prevIndex: 0,
+      nextIndex: 0,
+      distFromPrevUnits: 0,
+      distToFrontUnits: 0,
+      standingAt: "previous",
+      effectiveStopFloat: 0,
+      effectiveNormalizedProgress: 0,
+    };
+  }
+
+  const p = clamp01(rawNormalizedProgress);
+  const rawStop = p * safeSegments;
+  if (rawStop >= safeSegments) {
+    const last = safeSegments;
+    return {
+      segmentUnits,
+      standThresholdUnits,
+      prevIndex: last,
+      nextIndex: last,
+      distFromPrevUnits: 0,
+      distToFrontUnits: 0,
+      standingAt: "front",
+      effectiveStopFloat: last,
+      effectiveNormalizedProgress: 1,
+    };
+  }
+
+  const prevIndex = Math.floor(rawStop);
+  const nextIndex = Math.min(safeSegments, prevIndex + 1);
+  const frac = rawStop - prevIndex;
+  const distFromPrevUnits = Number((frac * segmentUnits).toFixed(4));
+  const distToFrontUnits = Number(((1 - frac) * segmentUnits).toFixed(4));
+  const safeThreshold = Math.max(0, Math.min(segmentUnits * 0.45, standThresholdUnits));
+
+  if (distFromPrevUnits <= safeThreshold) {
+    return {
+      segmentUnits,
+      standThresholdUnits: safeThreshold,
+      prevIndex,
+      nextIndex,
+      distFromPrevUnits,
+      distToFrontUnits,
+      standingAt: "previous",
+      effectiveStopFloat: prevIndex,
+      effectiveNormalizedProgress: Number((prevIndex / safeSegments).toFixed(6)),
+    };
+  }
+
+  if (distToFrontUnits <= safeThreshold) {
+    return {
+      segmentUnits,
+      standThresholdUnits: safeThreshold,
+      prevIndex,
+      nextIndex,
+      distFromPrevUnits,
+      distToFrontUnits,
+      standingAt: "front",
+      effectiveStopFloat: nextIndex,
+      effectiveNormalizedProgress: Number((nextIndex / safeSegments).toFixed(6)),
+    };
+  }
+
+  const usableSpan = segmentUnits - safeThreshold * 2;
+  const travelFrac = usableSpan > 0 ? (distFromPrevUnits - safeThreshold) / usableSpan : frac;
+  const effectiveStopFloat = prevIndex + clamp01(travelFrac);
+
+  return {
+    segmentUnits,
+    standThresholdUnits: safeThreshold,
+    prevIndex,
+    nextIndex,
+    distFromPrevUnits,
+    distToFrontUnits,
+    standingAt: "between",
+    effectiveStopFloat: Number(effectiveStopFloat.toFixed(5)),
+    effectiveNormalizedProgress: Number((effectiveStopFloat / safeSegments).toFixed(6)),
+  };
+}
+
 export interface MandapamPlatePresentation {
   relZ: number;
   visible: boolean;
@@ -734,6 +842,9 @@ export interface MandapamPlatePresentation {
   burinPx: number;
   side: "left" | "right";
   isActive: boolean;
+  dodgeX: number;
+  dodgeYawDeg: number;
+  collisionT: number;
 }
 
 export function computeMandapamBayZ(
@@ -753,23 +864,49 @@ export function computePlatePresentation(
   plateIndex: number,
   camZ: number,
   plateSpacing: number,
-  anchorZ = -340
+  anchorZ = -340,
+  dodgeDir?: -1 | 1
 ): MandapamPlatePresentation {
   const plateZ = -plateIndex * plateSpacing + anchorZ;
   const relZ = plateZ + camZ;
   const distFromAnchor = Math.abs(relZ - anchorZ);
   const focus = Math.max(0, Math.min(1, 1 - distFromAnchor / (plateSpacing * 0.85)));
-  const visible = relZ <= 360 && relZ >= -3600;
+  const visible = relZ <= 420 && relZ >= -3600;
+
+  const side: "left" | "right" = plateIndex % 2 === 0 ? "right" : "left";
+  const resolvedDir: -1 | 1 = dodgeDir ?? (side === "left" ? -1 : 1);
+
+  // Collision avoidance: panels hold steady while approached or stood in front, then yield
+  // sideways out of the central camera aisle instead of colliding/clipping through the lens.
+  const collisionStartZ = anchorZ + 45;
+  const collisionSpanZ = Math.max(220, plateSpacing * 0.28);
+  const collisionRaw = relZ > collisionStartZ ? (relZ - collisionStartZ) / collisionSpanZ : 0;
+  const collisionT = Number(smoothstep(collisionRaw).toFixed(3));
+  const dodgeX = Number((resolvedDir * 940 * collisionT).toFixed(1));
+  const dodgeYawDeg = Number((-resolvedDir * 24 * collisionT).toFixed(2));
+
   const depthFade =
     relZ < anchorZ
       ? Math.max(0.18, 1 - (anchorZ - relZ) / 3400)
-      : Math.max(0, 1 - (relZ - anchorZ) / 680);
+      : relZ <= anchorZ + 220
+        ? 1 - 0.14 * collisionT
+        : Math.max(0, 0.86 - (relZ - (anchorZ + 220)) / 360);
   const opacity = visible ? Number(Math.max(0, Math.min(1, depthFade)).toFixed(3)) : 0;
   const burinPx = Number((Math.pow(focus, 1.35) * 4).toFixed(2));
-  const side: "left" | "right" = plateIndex % 2 === 0 ? "right" : "left";
-  const isActive = distFromAnchor < plateSpacing * 0.48;
+  const isActive = distFromAnchor < plateSpacing * 0.48 && collisionT < 0.25;
 
-  return { relZ, visible, focus, opacity, burinPx, side, isActive };
+  return {
+    relZ,
+    visible,
+    focus,
+    opacity,
+    burinPx,
+    side,
+    isActive,
+    dodgeX,
+    dodgeYawDeg,
+    collisionT,
+  };
 }
 
 export interface MandapamArchPresentation {
@@ -807,10 +944,11 @@ export function computeArchPresentation(
 
   if (visible) {
     if (relZ <= anchorZ) {
-      // Approaching the gopuram: reach solid opacity=1 well ahead of arrival so no prior plate ghosts behind it
+      // Approaching the gopuram: reach solid opacity=1 and seal upper wings well ahead of arrival
+      // so corridor side walls never silhouette awkwardly behind the roof cornice.
       const dist = anchorZ - relZ;
       opacity = dist <= spacing * 0.55 ? 1 : Math.max(0.28, 1 - (dist - spacing * 0.55) / 2800);
-      const sealT = Math.max(0, Math.min(1, 1 - Math.max(0, dist - 80) / (spacing * 0.62)));
+      const sealT = Math.max(0, Math.min(1, 1 - Math.max(0, dist - 220) / (spacing * 0.65)));
       backdropOpacity = Number((sealT * sealT * (3 - 2 * sealT)).toFixed(3));
       doorVeilOpacity = 0.96;
       gateScale = 1;

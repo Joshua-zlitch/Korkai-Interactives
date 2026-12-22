@@ -26,11 +26,11 @@ interface RGB {
 
 function hexToRgb(hex: string): RGB {
   const clean = hex.replace("#", "").trim();
-  if (clean.length !== 6) return { r: 84, g: 212, b: 182 };
+  if (clean.length !== 6) return { r: 226, g: 186, b: 128 };
   return {
-    r: parseInt(clean.slice(0, 2), 16) || 84,
-    g: parseInt(clean.slice(2, 4), 16) || 212,
-    b: parseInt(clean.slice(4, 6), 16) || 182,
+    r: parseInt(clean.slice(0, 2), 16) || 226,
+    g: parseInt(clean.slice(2, 4), 16) || 186,
+    b: parseInt(clean.slice(4, 6), 16) || 128,
   };
 }
 
@@ -92,8 +92,8 @@ export default function EngineRoomAtmosphere({ accentColor }: EngineRoomAtmosphe
 
     const shardCount = prefersReduced ? 24 : profile.tier === "mobile" ? 34 : 68;
     const shards = createShards(shardCount, 202603);
-    const tealRgb: RGB = { r: 84, g: 212, b: 182 };
-    const emberRgb: RGB = { r: 236, g: 115, b: 84 };
+    const tealRgb: RGB = { r: 226, g: 186, b: 128 };
+    const emberRgb: RGB = { r: 224, g: 109, b: 68 };
     let currentAccent: RGB = { ...targetColorRef.current };
 
     let width = 1;
@@ -129,9 +129,9 @@ export default function EngineRoomAtmosphere({ accentColor }: EngineRoomAtmosphe
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      // Subtle architectural blueprint grid fading softly toward edges
+      // Subtle architectural carving grid fading softly toward edges
       const gridStep = profile.tier === "mobile" ? 56 : 72;
-      ctx.strokeStyle = "rgba(153, 199, 183, 0.045)";
+      ctx.strokeStyle = "rgba(226, 186, 128, 0.045)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let x = ((smoothPx - 0.5) * -14) % gridStep; x < width; x += gridStep) {
@@ -144,22 +144,22 @@ export default function EngineRoomAtmosphere({ accentColor }: EngineRoomAtmosphe
       }
       ctx.stroke();
 
-      // Dynamic radial glow pools reacting to active skill color
+      // Dynamic radial glow pools reacting to active skill mineral pigment
       const gx1 = width * (0.28 + (smoothPx - 0.5) * 0.08);
       const gy1 = height * (0.52 + (smoothPy - 0.5) * 0.08);
       const g1 = ctx.createRadialGradient(gx1, gy1, 0, gx1, gy1, Math.max(width * 0.42, 320));
-      g1.addColorStop(0, `rgba(${ar}, ${ag}, ${ab}, 0.22)`);
-      g1.addColorStop(0.45, `rgba(${ar}, ${ag}, ${ab}, 0.06)`);
-      g1.addColorStop(1, "rgba(7, 22, 21, 0)");
+      g1.addColorStop(0, `rgba(${ar}, ${ag}, ${ab}, 0.18)`);
+      g1.addColorStop(0.45, `rgba(${ar}, ${ag}, ${ab}, 0.05)`);
+      g1.addColorStop(1, "rgba(2, 3, 3, 0)");
       ctx.fillStyle = g1;
       ctx.fillRect(0, 0, width, height);
 
       const gx2 = width * 0.82;
       const gy2 = height * 0.28;
       const g2 = ctx.createRadialGradient(gx2, gy2, 0, gx2, gy2, Math.max(width * 0.36, 280));
-      g2.addColorStop(0, `rgba(84, 212, 182, 0.14)`);
-      g2.addColorStop(0.55, `rgba(12, 36, 33, 0.04)`);
-      g2.addColorStop(1, "rgba(7, 22, 21, 0)");
+      g2.addColorStop(0, `rgba(125, 86, 184, 0.11)`);
+      g2.addColorStop(0.55, `rgba(226, 186, 128, 0.04)`);
+      g2.addColorStop(1, "rgba(2, 3, 3, 0)");
       ctx.fillStyle = g2;
       ctx.fillRect(0, 0, width, height);
 

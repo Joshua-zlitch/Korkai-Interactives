@@ -11,6 +11,7 @@ import {
   computeArchPresentation,
   computeHeroGopuramStage,
   computeMandapamBayZ,
+  computeMandapamStandProgress,
   computePlatePresentation,
   computeShowroomProgress,
   computeWingGateAlpha,
@@ -181,12 +182,14 @@ test("computeMandapamBayZ recycles corridor bays seamlessly without gaps", () =>
   }
 });
 
-test("computePlatePresentation opens engraving lines as plates approach anchorZ", () => {
+test("computePlatePresentation opens engraving lines and yields laterally on approach instead of passing through", () => {
   const far = computePlatePresentation(2, 0, 980, -340);
   assert.equal(far.visible, true);
   assert.equal(far.focus, 0);
   assert.equal(far.burinPx, 0);
   assert.equal(far.isActive, false);
+  assert.equal(far.collisionT, 0);
+  assert.equal(far.dodgeX, 0);
 
   const active = computePlatePresentation(2, 980 * 2, 980, -340);
   assert.equal(active.visible, true);
@@ -194,9 +197,63 @@ test("computePlatePresentation opens engraving lines as plates approach anchorZ"
   assert.equal(active.burinPx, 4);
   assert.equal(active.isActive, true);
   assert.equal(active.side, "right");
+  assert.equal(active.collisionT, 0);
+  assert.equal(active.dodgeX, 0);
 
   const oddSide = computePlatePresentation(3, 980 * 3, 980, -340);
   assert.equal(oddSide.side, "left");
+  assert.equal(oddSide.dodgeX, 0);
+
+  // Approaching near panel 2 (+260px forward past anchorZ): dodges right & swings clear out of aisle
+  const dodgeRight = computePlatePresentation(2, 980 * 2 + 260, 980, -340, 1);
+  assert.ok(dodgeRight.collisionT > 0.7);
+  assert.ok(dodgeRight.dodgeX > 650);
+  assert.ok(dodgeRight.dodgeYawDeg < -12);
+  assert.equal(dodgeRight.isActive, false);
+
+  // Approaching near panel 3 with left dodge direction: dodges left clear out of aisle
+  const dodgeLeft = computePlatePresentation(3, 980 * 3 + 340, 980, -340, -1);
+  assert.equal(dodgeLeft.collisionT, 1);
+  assert.equal(dodgeLeft.dodgeX, -940);
+  assert.equal(dodgeLeft.dodgeYawDeg, 24);
+});
+
+test("computeMandapamStandProgress models 10-unit spans and locks user in front within 0.1 unit of previous or front panel", () => {
+  const totalStops = 16; // 15 segments -> 10 units per segment
+
+  // Within 0.1 unit of previous panel (stop 0, u = 0.08) -> stand dead on stop 0
+  const nearPrev = computeMandapamStandProgress(0.008 / 15, totalStops, 10, 0.1);
+  assert.equal(nearPrev.prevIndex, 0);
+  assert.ok(nearPrev.distFromPrevUnits <= 0.1);
+  assert.equal(nearPrev.standingAt, "previous");
+  assert.equal(nearPrev.effectiveStopFloat, 0);
+  assert.equal(nearPrev.effectiveNormalizedProgress, 0);
+
+  // Boundary exact 0.1 unit from previous panel (stop 2, u = 0.1) -> still stand squarely in front of stop 2
+  const exactPrevEdge = computeMandapamStandProgress(2.01 / 15, totalStops, 10, 0.1);
+  assert.equal(exactPrevEdge.prevIndex, 2);
+  assert.equal(exactPrevEdge.standingAt, "previous");
+  assert.equal(exactPrevEdge.effectiveStopFloat, 2);
+
+  // Mid-corridor at 5.0 units -> halfway between stop 2 and stop 3
+  const midCorridor = computeMandapamStandProgress(2.5 / 15, totalStops, 10, 0.1);
+  assert.equal(midCorridor.standingAt, "between");
+  assert.equal(midCorridor.distFromPrevUnits, 5);
+  assert.equal(midCorridor.distToFrontUnits, 5);
+  assert.equal(midCorridor.effectiveStopFloat, 2.5);
+
+  // Within 0.1 unit of front panel (u = 9.94, 0.06 <= 0.1 from stop 3) -> stand dead on front stop 3
+  const nearFront = computeMandapamStandProgress(2.994 / 15, totalStops, 10, 0.1);
+  assert.equal(nearFront.nextIndex, 3);
+  assert.ok(nearFront.distToFrontUnits <= 0.1);
+  assert.equal(nearFront.standingAt, "front");
+  assert.equal(nearFront.effectiveStopFloat, 3);
+  assert.ok(Math.abs(nearFront.effectiveNormalizedProgress - 3 / 15) < 1e-5);
+
+  // Exact boundary 0.1 unit from front panel (u = 9.9) -> stand dead on front stop 3
+  const exactFrontEdge = computeMandapamStandProgress(2.99 / 15, totalStops, 10, 0.1);
+  assert.equal(exactFrontEdge.standingAt, "front");
+  assert.equal(exactFrontEdge.effectiveStopFloat, 3);
 });
 
 

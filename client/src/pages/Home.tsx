@@ -34,20 +34,20 @@ const copy = {
     heroMeta: "INDEPENDENT / INTERACTIVE / UNBOUND",
     explore: "EXPLORE GAMES",
     join: "JOIN DISCORD",
-    consoleName: "COASTAL COMMAND CONSOLE",
-    consoleLocation: "TRICHY NODE  /  LIVE",
+    consoleName: "STUDIO DISPATCH",
+    consoleLocation: "TRICHY, TN",
     copyCommand: "COPY COMMAND",
     copied: "COPIED TO CLIPBOARD",
     copyFailed: "COPY FAILED — SELECT COMMAND",
-    feeds: "LIVE TEXT FEEDS",
+    feeds: "COORDINATES",
     lineupLabel: "WEB WORKS",
     lineupTamil: "இணையப் படைப்புகள்",
     lineupIntro: "Live websites, tools, and minor studio builds — shipped on the web for developers, retail brands, and local storefronts.",
     visitLive: "VISIT LIVE SITE",
     openRepo: "GITHUB",
     liveSiteBadge: "LIVE SITE",
-    engineLabel: "THE ENGINE ROOM",
-    engineTamil: "தொழில்நுட்பம்",
+    engineLabel: "KALAIGAL",
+    engineTamil: "கலைகள்",
     engineIntro: "Under the surface: the systems, signals, and stubborn details that make a world feel alive.",
     principle: "BUILT TO WORK. MADE TO MATTER.",
     footerStatement: "SMALL TEAM. BIG SYSTEMS. ZERO FILLER.",
@@ -67,20 +67,20 @@ const copy = {
     heroMeta: "சுதந்திரம் / ஊடாடல் / எல்லையற்றது",
     explore: "விளையாடவும்",
     join: "டிஸ்கார்டில் இணையவும்",
-    consoleName: "கடலோர கட்டளை கன்சோல்",
-    consoleLocation: "திருச்சி முனை  /  நேரலை",
+    consoleName: "ஸ்டுடியோ தகவல்",
+    consoleLocation: "திருச்சி, தமிழ்நாடு",
     copyCommand: "கட்டளையை நகலெடு",
     copied: "கிளிப்போர்டில் நகலெடுக்கப்பட்டது",
     copyFailed: "நகலெடுக்க முடியவில்லை — கட்டளையைத் தேர்ந்தெடுக்கவும்",
-    feeds: "நேரலை உரைத் தகவல்கள்",
+    feeds: "இருப்பிடம்",
     lineupLabel: "இணையப் படைப்புகள்",
     lineupTamil: "WEB WORKS",
     lineupIntro: "உருவாக்குநர்கள், வணிக நிறுவனங்கள் மற்றும் கடைகளுக்காக வெளியிடப்பட்ட நேரடி வலைத்தளங்களும் கருவிகளும்.",
     visitLive: "நேரலை தளம்",
     openRepo: "GITHUB",
     liveSiteBadge: "நேரலை",
-    engineLabel: "தொழில்நுட்பம்",
-    engineTamil: "THE ENGINE ROOM",
+    engineLabel: "கலைகள்",
+    engineTamil: "KALAIGAL",
     engineIntro: "மேற்பரப்புக்குக் கீழே: ஓர் உலகத்தை உயிர்ப்புடன் உணரச் செய்யும் அமைப்புகள், சிக்னல்கள், நுணுக்கங்கள்.",
     principle: "செயல்பட உருவாக்கப்பட்டது. அர்த்தமளிக்க வடிவமைக்கப்பட்டது.",
     footerStatement: "சிறிய குழு. பெரிய அமைப்புகள். தேவையற்றது ஏதுமில்லை.",
@@ -112,14 +112,14 @@ export default function Home() {
           { label: "Home", ariaLabel: "Go to top of page", link: "#top" },
           { label: "Mandapam", ariaLabel: "Enter the Ancient Tamil Mandapam hall", link: "#showroom" },
           { label: "Inside the Worlds", ariaLabel: "Explore Atlas, Marudham, and Project Tartarus", link: "#project-dossier" },
-          { label: "Engine", ariaLabel: "View technical capabilities", link: "#engine-room" },
+          { label: "Kalaigal", ariaLabel: "View studio crafts and skills", link: "#engine-room" },
           { label: "Community", ariaLabel: "Join the KORKAI community", link: "#community" },
         ]
       : [
           { label: "முகப்பு", ariaLabel: "முகப்புக்குச் செல்க", link: "#top" },
           { label: "மண்டபம்", ariaLabel: "தமிழர் கட்டிடக்கலை சுருள் காட்சிக்கூடம்", link: "#showroom" },
           { label: "படைப்புகளின் ஆழம்", ariaLabel: "திட்டங்களின் விரிவான பார்வை", link: "#project-dossier" },
-          { label: "தொழில்நுட்பம்", ariaLabel: "தொழில்நுட்பத் திறன்கள்", link: "#engine-room" },
+          { label: "கலைகள்", ariaLabel: "கலைகள் மற்றும் திறன்கள்", link: "#engine-room" },
           { label: "சமூகம்", ariaLabel: "சமூகத்தில் இணைய", link: "#community" },
         ];
 
@@ -207,8 +207,8 @@ export default function Home() {
 
         <section className="hero" aria-labelledby="hero-title">
           <HeroAeroShards
-            shardColor="#54D4B6"
-            accentColor="#FF6E44"
+            shardColor="#E2BA80"
+            accentColor="#E06D44"
             placement="full"
             material="glass"
             markers="plus"
@@ -246,18 +246,18 @@ export default function Home() {
                     <div className="hero-tech-line hero-tech-line--primary" data-testid="hero-tech-line-1">
                       <TechText
                         text="BUILDING WORLDS."
-                        fontFamily='"Manrope", sans-serif'
-                        fontWeight={800}
-                        fontSize={92}
-                        letterSpacing={-0.06}
+                        fontFamily='"Cormorant Garamond", Georgia, serif'
+                        fontWeight={700}
+                        fontSize={96}
+                        letterSpacing={-0.02}
                         align="left"
-                        color="#f2efe3"
-                        accentColor="#ec7354"
+                        color="#ece6da"
+                        accentColor="#e06d44"
                         reveal="letter"
                         dashLength={4}
                         dashGap={2}
-                        strokeWidth={1.5}
-                        specks={15}
+                        strokeWidth={1.35}
+                        specks={12}
                         selection
                         labels
                         draggable
@@ -275,13 +275,13 @@ export default function Home() {
                     <div className="hero-tech-line hero-tech-line--accent" data-testid="hero-tech-line-2">
                       <TechText
                         text="BREAKING LIMITS."
-                        fontFamily='"Manrope", sans-serif'
-                        fontWeight={800}
-                        fontSize={92}
-                        letterSpacing={-0.06}
+                        fontFamily='"Cormorant Garamond", Georgia, serif'
+                        fontWeight={700}
+                        fontSize={96}
+                        letterSpacing={-0.02}
                         align="left"
-                        color="#ec7354"
-                        accentColor="#99c7b7"
+                        color="#e06d44"
+                        accentColor="#e2ba80"
                         reveal="letter"
                         dashLength={4}
                         dashGap={2}
@@ -337,10 +337,10 @@ export default function Home() {
               delay={0.12}
               trigger="mount"
             >
-              <div className="hero-art__topline"><span>FIG. 001 / KORKAI SYSTEMS</span><span>13.08°N  80.28°E</span></div>
+              <div className="hero-art__topline"><span>FIG. 001 · KORKAI</span><span>10°48′N · 78°41′E</span></div>
               <div className="hero-art__crosshair hero-art__crosshair--one">+</div>
               <div className="hero-art__crosshair hero-art__crosshair--two">+</div>
-              <div className="hero-art__index">K-01</div>
+              <div className="hero-art__index">I · 26</div>
             </FadeContent>
             <FadeContent
               key={`hero-console-${heroRevealKey}`}
@@ -352,10 +352,13 @@ export default function Home() {
               delay={0.18}
               trigger="mount"
             >
+              <span className="sg-corner sg-corner--tl" aria-hidden="true" />
+              <span className="sg-corner sg-corner--tr" aria-hidden="true" />
+              <span className="sg-corner sg-corner--bl" aria-hidden="true" />
+              <span className="sg-corner sg-corner--br" aria-hidden="true" />
               <div className="console-heading">
-                <span className="console-heading__icon"><span /><span /><span /></span>
                 <span lang={language}>{text.consoleName}</span>
-                <span className="console-live" lang={language}><i />{text.consoleLocation}</span>
+                <span className="console-live" lang={language}>{text.consoleLocation}</span>
               </div>
               <div className="console-command">
                 <code lang="en"><span className="console-prompt">$</span> curl -fsSL https://korkai.dev/play | bash</code>
@@ -366,7 +369,7 @@ export default function Home() {
               </div>
               <div className="console-feeds">
                 <span lang={language}>{text.feeds}</span>
-                <div className="feed-row"><span>LEOD: <b>PM</b></span><span>LPCR: <b>PM</b></span><span className="feed-state"><i />SYS OK</span></div>
+                <div className="feed-row"><span>10°48′N · 78°41′E</span><span>·</span><span>EST. 2026</span></div>
               </div>
               <span className="sr-only" aria-live="polite">{isCopied ? text.copied : copyError ? text.copyFailed : ""}</span>
             </FadeContent>
@@ -450,12 +453,12 @@ export default function Home() {
         socialItems={sidebarSocials}
         displaySocials
         displayItemNumbering
-        menuButtonColor="#f3efe4"
-        openMenuButtonColor="#101b19"
+        menuButtonColor="#ece6da"
+        openMenuButtonColor="#060708"
         changeMenuColorOnOpen
-        colors={["#17372e", "#ec7354"]}
+        colors={["#16100d", "#e06d44"]}
         logoUrl="/korkai-mark.svg"
-        accentColor="#d85b3f"
+        accentColor="#e06d44"
       />
     </div>
     {introVisible && <IntroLoader onComplete={() => setIntroVisible(false)} />}
