@@ -4,6 +4,7 @@ import {
   buildNormalMapFromRgba,
   computeDynamicLampState,
 } from "@/lib/mandapamShaderMath";
+import { computeAdaptiveRenderProfile } from "@/lib/performanceProfile";
 
 export interface MandapamStoneShaderCanvasProps {
   sectionRef: MutableRefObject<HTMLElement | null>;
@@ -389,6 +390,15 @@ export default function MandapamStoneShaderCanvas({
 
     const isSoftwareGl = detectSoftwareWebGL(gl);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
+    const profile = computeAdaptiveRenderProfile({
+      viewportWidth: window.innerWidth,
+      devicePixelRatio: window.devicePixelRatio || 1,
+      hardwareConcurrency: navigator.hardwareConcurrency,
+      prefersReducedMotion: reducedMotion,
+    });
+    const isMobileBudget = profile.tier === "mobile" || coarsePointer;
+    const useDemandDriven = isSoftwareGl || reducedMotion || isMobileBudget;
     const program = createProgram(gl, VERT_SRC, FRAG_SRC);
     if (!program) {
       canvas.setAttribute("data-shader-ready", "fallback");
@@ -521,7 +531,7 @@ export default function MandapamStoneShaderCanvas({
       if (w <= 0 || h <= 0) return;
       vpW = w;
       vpH = h;
-      const dpr = isSoftwareGl ? 1 : Math.min(1.5, window.devicePixelRatio || 1);
+      const dpr = isSoftwareGl || isMobileBudget ? 1 : Math.min(profile.dpr, 1.5);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       gl.viewport(0, 0, canvas.width, canvas.height);
@@ -623,16 +633,16 @@ export default function MandapamStoneShaderCanvas({
     let rafId = 0;
     const loop = (now: number) => {
       rafId = 0;
-      if (disposed || !isInViewRef.current) return;
+      if (disposed || document.hidden || !isInViewRef.current) return;
       renderFrame(now);
-      if (!isSoftwareGl && !reducedMotion) {
+      if (!useDemandDriven) {
         rafId = window.requestAnimationFrame(loop);
       }
     };
 
     const scheduleRender = () => {
-      if (disposed || !isInViewRef.current) return;
-      if (isSoftwareGl || reducedMotion) {
+      if (disposed || document.hidden || !isInViewRef.current) return;
+      if (useDemandDriven) {
         if (rafId === 0) {
           rafId = window.requestAnimationFrame((t) => {
             rafId = 0;
@@ -667,23 +677,38 @@ export default function MandapamStoneShaderCanvas({
       img.src = url;
     };
 
-    // Bake crisp Sobel tangent-space normal maps on load (zero per-frame CPU overhead)
-    loadTex(sculpturesUrl, sculpturesTex, 2.75, 512, 288);
-    loadTex(scripturesUrl, scripturesTex, 2.15, 512, 288);
-    loadTex(yaliUrl, yaliTex, 3.6, 512, 288);
+    // Bake crisp Sobel tangent-space normal maps on load (compact 256x144 on mobile)
+    const texW = isMobileBudget ? 256 : 512;
+    const texH = isMobileBudget ? 144 : 288;
+    loadTex(sculpturesUrl, sculpturesTex, 2.75, texW, texH);
+    loadTex(scripturesUrl, scripturesTex, 2.15, texW, texH);
+    loadTex(yaliUrl, yaliTex, 3.6, texW, texH);
 
     resize();
     const onResize = () => {
       resize();
       scheduleRender();
     };
+    const onVisibility = () => {
+      if (document.hidden && rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else if (!document.hidden) {
+        scheduleRender();
+      }
+    };
     window.addEventListener("resize", onResize, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
 
     const onScrollOrMove = () => scheduleRender();
     window.addEventListener("scroll", onScrollOrMove, { passive: true });
-    window.addEventListener("pointermove", onScrollOrMove, { passive: true });
+    if (!isMobileBudget) {
+      window.addEventListener("pointermove", onScrollOrMove, { passive: true });
+    } else {
+      window.addEventListener("touchmove", onScrollOrMove, { passive: true });
+    }
 
-    // Trigger periodic render when real GPU runs, idle cleanly on software WebGL
+    // Trigger periodic render when real GPU runs, idle cleanly on mobile & software WebGL
     const visObserver =
       typeof IntersectionObserver !== "undefined" && sectionRef.current
         ? new IntersectionObserver(
@@ -705,8 +730,10 @@ export default function MandapamStoneShaderCanvas({
       if (rafId !== 0) window.cancelAnimationFrame(rafId);
       if (visObserver) visObserver.disconnect();
       window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("scroll", onScrollOrMove);
       window.removeEventListener("pointermove", onScrollOrMove);
+      window.removeEventListener("touchmove", onScrollOrMove);
       gl.deleteBuffer(leftWallBuf);
       gl.deleteBuffer(rightWallBuf);
       gl.deleteBuffer(leftYaliBuf);

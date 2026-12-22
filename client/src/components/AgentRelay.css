@@ -197,9 +197,11 @@
     flex: 1 1 0;
   }
   .agent-relay__option {
+    min-height: 48px;
     gap: 8px;
-    padding: 4px 10px 4px 5px;
+    padding: 5px 10px 5px 6px;
     border-radius: 0;
+    touch-action: manipulation;
   }
   .agent-relay__mark {
     width: 36px;

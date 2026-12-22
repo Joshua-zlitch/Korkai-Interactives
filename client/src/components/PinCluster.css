@@ -144,13 +144,16 @@
   position: absolute;
   top: 12px;
   left: 12px;
+  min-width: 44px;
+  min-height: 38px;
   border-radius: 0;
   border: 1px solid rgba(226, 186, 128, 0.32);
   color: #ece6da;
   cursor: pointer;
-  padding: 7px 10px;
+  padding: 7px 11px;
   font-size: 11px;
   font-family: var(--mono, "DM Mono", monospace);
+  touch-action: manipulation;
 }
 
 .pin-details {
