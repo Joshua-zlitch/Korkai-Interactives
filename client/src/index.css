@@ -3847,6 +3847,130 @@ a { color: inherit; text-decoration: none; }
   }
 }
 
+/* 4-beat Hero -> Rising Thanjavur Gopuram -> Pass-Through Gate portal */
+.hero-portal-track {
+  position: relative;
+  height: 360svh;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.hero-portal-sticky {
+  --gp-void: 0;
+  --gp-veil: 1;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 600px;
+  overflow: hidden;
+  background: transparent;
+  isolation: isolate;
+}
+
+.hero-portal-hero {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  will-change: transform, opacity;
+  background: #0a1b19;
+}
+
+.hero-portal-hero .hero {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.hero-portal-gopuram {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 4;
+  width: max(116vw, 195.55svh);
+  aspect-ratio: 16 / 9;
+  transform-origin: 50% 82.8%;
+  transform: translate3d(-50%, 108svh, 0) scale(1);
+  will-change: transform;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* Exact rectangular Chola doorway opening on entry-arch.webp (x=663..776, y=533..809 in 1440x810).
+   Solid obsidian surround blocks everything behind/outside the gopuram once the Hero exits,
+   while the inner fill opens cleanly into the illuminated Mandapam corridor. */
+.hero-portal-void-hole {
+  position: absolute;
+  left: 46.04%;
+  top: 65.8%;
+  width: 7.85%;
+  height: 34.2%;
+  z-index: 1;
+  background: rgba(2, 2, 3, var(--gp-veil, 1));
+  box-shadow: 0 0 0 240vmax rgba(2, 2, 3, var(--gp-void, 0));
+  pointer-events: none;
+}
+
+.hero-portal-plinth {
+  position: absolute;
+  left: -60%;
+  top: 99.6%;
+  width: 220%;
+  height: 160svh;
+  z-index: 2;
+  background: linear-gradient(180deg, #070606 0%, #020203 24%, #020203 100%);
+  border-top: 1px solid rgba(226, 186, 128, 0.22);
+  pointer-events: none;
+}
+
+.hero-portal-img {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+
+.hero-portal-plaque {
+  position: absolute;
+  right: clamp(20px, 3vw, 44px);
+  bottom: clamp(20px, 3.2vh, 36px);
+  z-index: 6;
+  width: min(336px, 86vw);
+  padding: 18px 20px 16px;
+  background: #060708;
+  border: 1px solid rgba(226, 186, 128, 0.56);
+  outline: 1px solid rgba(236, 230, 218, 0.18);
+  outline-offset: -6px;
+  color: #ece6da;
+  text-align: left;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.86);
+  opacity: 0;
+  pointer-events: none;
+  --sg-bone: #ece6da;
+  --sg-accent: #e06d44;
+}
+
+.hero-portal-plaque__title {
+  margin: 0;
+  font-family: "Cormorant Garamond", "Noto Sans Tamil", serif;
+  font-size: clamp(26px, 2.3vw, 36px);
+  font-weight: 600;
+  line-height: 1.04;
+  color: #ece6da;
+}
+
+.hero-portal-plaque__sub {
+  margin: 8px 0 14px;
+  font-family: var(--font-body, "Inter", sans-serif);
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(236, 230, 218, 0.78);
+}
+
 .sg-section {
   --sg-ground: #020303;
   --sg-surface: #050808;
@@ -3861,6 +3985,8 @@ a { color: inherit; text-decoration: none; }
   --sg-bay-h: 740px;
   --sg-bay-len: 1120px;
   position: relative;
+  z-index: 1;
+  margin-top: -220svh;
   background: var(--sg-ground);
   color: var(--sg-bone);
   border-top: 1px solid rgba(236, 230, 218, 0.12);
@@ -3868,13 +3994,20 @@ a { color: inherit; text-decoration: none; }
 }
 
 .sg-hall {
+  --sg-entry-hold: 120svh;
   position: relative;
-  height: calc(var(--sg-seg) * (var(--sg-count, 12) - 1) + 100svh);
+  padding-top: 0;
+  height: calc(var(--sg-entry-hold) + var(--sg-seg) * (var(--sg-count, 16) - 1) + 100svh);
+}
+
+.sg-entry-hold {
+  height: var(--sg-entry-hold);
+  pointer-events: none;
 }
 
 .sg-stop {
   position: absolute;
-  top: calc(var(--sg-seg) * var(--sg-at));
+  top: calc(var(--sg-entry-hold) + var(--sg-seg) * var(--sg-at));
   left: 0;
   width: 1px;
   height: 1px;
@@ -4083,7 +4216,7 @@ a { color: inherit; text-decoration: none; }
   mix-blend-mode: screen;
 }
 
-/* Pure-art Kovil pass-through arch gateways (Entry Arch & 2nd Dividing Arch) */
+/* Pure-art Thanjavur Periya Kovil gopuram pass-through gateways (Entry & 2nd Dividing Gopuram) */
 .sg-arch-gate {
   position: absolute;
   left: 0;
@@ -4096,35 +4229,58 @@ a { color: inherit; text-decoration: none; }
 
 .sg-arch-frame {
   position: relative;
-  width: 2120px;
-  height: 1192px;
-  transform: translate3d(-50%, -50%, 0);
+  width: 2480px;
+  height: 1395px;
+  transform-origin: 50% 82.1%;
+  transform: translate3d(-50%, -48%, 0) scale(var(--sg-arch-scale, 1));
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Exact rectangular chariot-wheel doorway box on inner-arch.webp (x=651..788, y=521..809 in 1440x810).
+   Solid obsidian surround blocks anything behind the inner gopuram until passing straight through the gate. */
+.sg-arch-void-hole {
+  position: absolute;
+  left: 45.21%;
+  top: 64.32%;
+  width: 9.51%;
+  height: 35.68%;
+  z-index: 1;
+  background: rgba(2, 2, 3, var(--sg-arch-veil, 1));
+  box-shadow: 0 0 0 240vmax rgba(2, 2, 3, var(--sg-arch-void, 0));
   pointer-events: none;
 }
 
 .sg-arch-img {
+  position: relative;
+  z-index: 2;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   display: block;
   user-select: none;
   pointer-events: none;
 }
 
-/* Engraved threshold plaque nestled across the arch opening base */
+/* Engraved stone threshold tablet inlaid on the right prakara granite wall inside the safe viewport frame */
 .sg-arch-plaque {
   position: absolute;
-  left: 50%;
-  bottom: 142px;
-  transform: translate3d(-50%, 0, 0);
-  width: 560px;
-  max-width: 34%;
-  padding: 20px 24px 18px;
-  background: rgba(3, 5, 5, 0.92);
-  border: 1px solid rgba(236, 230, 218, 0.34);
-  text-align: center;
+  right: 360px;
+  left: auto;
+  bottom: 205px;
+  z-index: 6;
+  transform: none;
+  width: 390px;
+  max-width: 20%;
+  padding: 20px 22px 18px;
+  background: #060708;
+  border: 1px solid rgba(226, 186, 128, 0.58);
+  outline: 1px solid rgba(236, 230, 218, 0.2);
+  outline-offset: -6px;
+  text-align: left;
   color: var(--sg-bone);
-  opacity: calc(0.2 + var(--sg-focus, 0) * 0.8);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.92);
+  opacity: 1;
   pointer-events: none;
 }
 
@@ -4135,8 +4291,8 @@ a { color: inherit; text-decoration: none; }
 .sg-arch-wing {
   display: block;
   font-family: var(--font-mono, "Space Mono", monospace);
-  font-size: 12px;
-  letter-spacing: 0.16em;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--sg-accent);
   margin-bottom: 6px;
@@ -4145,7 +4301,7 @@ a { color: inherit; text-decoration: none; }
 .sg-arch-title {
   margin: 0;
   font-family: "Cormorant Garamond", "Noto Sans Tamil", serif;
-  font-size: 42px;
+  font-size: 40px;
   font-weight: 600;
   line-height: 1.02;
   letter-spacing: -0.01em;
@@ -4153,8 +4309,8 @@ a { color: inherit; text-decoration: none; }
 }
 
 .sg-arch-sub {
-  margin: 8px auto 14px;
-  max-width: 34ch;
+  margin: 8px 0 16px;
+  max-width: 28ch;
   font-family: var(--font-body, "Inter", sans-serif);
   font-size: 14px;
   line-height: 1.45;
@@ -4632,7 +4788,6 @@ a { color: inherit; text-decoration: none; }
   font-size: 11px;
   letter-spacing: 0.08em;
   color: var(--sg-bone-soft);
-  animation: sg-hud-in 0.28s ease both;
 }
 
 .sg-hud-count {
@@ -5119,13 +5274,15 @@ a { color: inherit; text-decoration: none; }
   }
 
   .sg-arch-frame {
-    width: 1760px;
-    height: 990px;
+    width: 1960px;
+    height: 1102px;
   }
 
   .sg-arch-plaque {
-    width: 500px;
-    bottom: 108px;
+    right: 240px;
+    bottom: 140px;
+    width: 360px;
+    max-width: 24%;
   }
 
   .sg-info-card {
@@ -5163,16 +5320,45 @@ a { color: inherit; text-decoration: none; }
     min-height: 100svh;
   }
 
+  .hero-portal-gopuram {
+    width: max(224vw, 178svh);
+  }
+
+  .hero-portal-plaque {
+    left: 50%;
+    right: auto;
+    bottom: 20px;
+    transform: translate3d(-50%, 0, 0);
+    width: min(336px, 88vw);
+    text-align: center;
+    padding: 15px 16px;
+  }
+
+  .hero-portal-plaque__title {
+    font-size: 25px;
+  }
+
+  .hero-portal-plaque__sub {
+    font-size: 12.5px;
+    margin: 6px auto 12px;
+  }
+
   .sg-arch-frame {
-    width: 1260px;
-    height: 709px;
+    width: 1180px;
+    height: 664px;
+    transform-origin: 50% 82.1%;
+    transform: translate3d(-50%, -66%, 0) scale(var(--sg-arch-scale, 1));
   }
 
   .sg-arch-plaque {
-    width: 490px;
+    left: 50%;
+    right: auto;
+    bottom: -168px;
+    transform: translate3d(-50%, 0, 0);
+    width: 500px;
     max-width: 48%;
-    bottom: 58px;
-    padding: 18px 20px;
+    padding: 16px 20px 18px;
+    text-align: center;
   }
 
   .sg-arch-wing {
@@ -5184,6 +5370,7 @@ a { color: inherit; text-decoration: none; }
   }
 
   .sg-arch-sub {
+    margin: 8px auto 16px;
     font-size: 19px;
   }
 

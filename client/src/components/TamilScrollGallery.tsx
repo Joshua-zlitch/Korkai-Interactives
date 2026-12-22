@@ -73,6 +73,7 @@ function getActiveStopLabel(stop: MandapamStop, language: ShowroomLanguage): str
 export default function TamilScrollGallery({ language }: TamilScrollGalleryProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const hallRef = useRef<HTMLDivElement | null>(null);
+  const entryHoldRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const archWorldRef = useRef<HTMLDivElement | null>(null);
   const plateWorldRef = useRef<HTMLDivElement | null>(null);
@@ -124,13 +125,12 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
       if (!hall) return;
       const clamped = Math.max(0, Math.min(MANDAPAM_STOPS.length - 1, index));
       const rect = hall.getBoundingClientRect();
-      const hallTop = rect.top + window.scrollY;
-      const segPx = Math.max(
-        1,
-        (hall.offsetHeight - window.innerHeight) / Math.max(1, MANDAPAM_STOPS.length - 1)
-      );
+      const holdPx = entryHoldRef.current?.offsetHeight || 0;
+      const hallStart = rect.top + window.scrollY + holdPx;
+      const scrollable = Math.max(1, hall.offsetHeight - holdPx - window.innerHeight);
+      const segPx = Math.max(1, scrollable / Math.max(1, MANDAPAM_STOPS.length - 1));
       window.scrollTo({
-        top: Math.round(hallTop + clamped * segPx),
+        top: Math.round(hallStart + clamped * segPx),
         behavior,
       });
     },
@@ -201,14 +201,19 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
 
           node.style.visibility = "visible";
           node.style.opacity = String(pres.opacity);
-          node.style.zIndex = String(Math.round(5000 + pres.relZ));
-          node.style.transform = `translate3d(0, 0, ${pres.relZ.toFixed(1)}px)`;
+          node.style.zIndex = String(Math.round(6200 + pres.relZ));
+          // Anchor at exact ARCH_ANCHOR_Z while scaling around doorway center so user walks straight through the gate
+          const frameZ = pres.relZ > ARCH_ANCHOR_Z ? ARCH_ANCHOR_Z : pres.relZ;
+          node.style.transform = `translate3d(0, 0, ${frameZ.toFixed(1)}px)`;
           node.style.setProperty("--sg-focus", pres.focus.toFixed(3));
+          node.style.setProperty("--sg-arch-scale", pres.gateScale.toFixed(3));
+          node.style.setProperty("--sg-arch-void", pres.backdropOpacity.toFixed(3));
+          node.style.setProperty("--sg-arch-veil", pres.doorVeilOpacity.toFixed(3));
           node.removeAttribute("aria-hidden");
 
           stopActiveRefs.current[i] = pres.isActive;
           const card = stopCardRefs.current[i];
-          if (card) card.classList.toggle("is-active", pres.isActive);
+          if (card) card.classList.toggle("is-active", pres.isActive && pres.gateScale < 1.35);
           continue;
         }
 
@@ -338,9 +343,10 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
       const hall = hallRef.current;
       if (!hall) return;
       const rect = hall.getBoundingClientRect();
-      const scrollable = Math.max(1, hall.offsetHeight - window.innerHeight);
+      const holdPx = entryHoldRef.current?.offsetHeight || 0;
+      const scrollable = Math.max(1, hall.offsetHeight - holdPx - window.innerHeight);
       const segHeight = scrollable / Math.max(1, MANDAPAM_STOPS.length - 1);
-      const state = computeShowroomProgress(-rect.top, segHeight, MANDAPAM_STOPS.length);
+      const state = computeShowroomProgress(-rect.top - holdPx, segHeight, MANDAPAM_STOPS.length);
 
       targetCamRef.current = state.normalizedProgress * MAX_CAM_Z;
       if (Math.abs(targetCamRef.current - currentCamRef.current) > STOP_SPACING * 2.4) {
@@ -651,18 +657,19 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
                         ref={(el) => {
                           stopCardRefs.current[i] = el;
                         }}
-                        className={`sg-arch-frame${isEntry ? " is-active" : ""}`}
+                        className={`sg-arch-frame sg-arch-frame--${stop.archRole}${isEntry ? " is-active" : ""}`}
                       >
+                        <div className="sg-arch-void-hole" aria-hidden="true" />
                         <img
                           className="sg-arch-img"
                           src={stop.image}
                           alt={
                             isEntry
-                              ? "Pure ornamental ancient Tamil Kovil entrance archway with lotus rosettes and kolam carvings"
-                              : "Second ornate ancient Tamil inner Mandapam dividing arch with lotus crest and chariot-wheel medallions"
+                              ? "Pure architectural Thanjavur Periya Kovil style outer Chola granite gopuram entrance gateway with five tiered stone storeys, barrel crown, and kalasha finials"
+                              : "Second inner Thanjavur Periya Kovil style Chola granite gopuram dividing gateway with three tiered stone storeys and spoked chariot-wheel plinth medallions"
                           }
                           loading="eager"
-                          decoding="async"
+                          decoding="sync"
                           draggable={false}
                         />
 
@@ -1015,6 +1022,7 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
             </div>
           </div>
         </div>
+        <div ref={entryHoldRef} className="sg-entry-hold" aria-hidden="true" />
       </div>
 
       {/* Contact-sheet wall featuring all 9 preview plates (3 web + 6 major) */}

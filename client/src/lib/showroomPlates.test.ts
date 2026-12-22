@@ -9,6 +9,7 @@ import {
   SHOWROOM_PLATES,
   TAMIL_MONUMENTS,
   computeArchPresentation,
+  computeHeroGopuramStage,
   computeMandapamBayZ,
   computePlatePresentation,
   computeShowroomProgress,
@@ -69,19 +70,17 @@ test("MANDAPAM_TEXTURES and MONUMENT_WASH_GRADIENTS cover all architectural surf
   }
 });
 
-test("MANDAPAM_STOPS enforces exact entry arch -> 3 web info/preview -> 2nd arch -> 3 main info/2-preview order", () => {
-  assert.equal(MANDAPAM_STOPS.length, 17);
-  assert.equal(MANDAPAM_STOPS[0].kind, "arch");
-  assert.equal(MANDAPAM_STOPS[0].archRole, "entry");
+test("MANDAPAM_STOPS enforces exact 3 web info/preview -> 2nd gopuram -> 3 main info/2-preview order", () => {
+  assert.equal(MANDAPAM_STOPS.length, 16);
 
-  const webKinds = MANDAPAM_STOPS.slice(1, 7).map((s) => s.kind);
+  const webKinds = MANDAPAM_STOPS.slice(0, 6).map((s) => s.kind);
   assert.deepEqual(webKinds, ["info", "preview", "info", "preview", "info", "preview"]);
 
-  assert.equal(MANDAPAM_SECOND_ARCH_INDEX, 7);
-  assert.equal(MANDAPAM_STOPS[7].kind, "arch");
-  assert.equal(MANDAPAM_STOPS[7].archRole, "divider");
+  assert.equal(MANDAPAM_SECOND_ARCH_INDEX, 6);
+  assert.equal(MANDAPAM_STOPS[6].kind, "arch");
+  assert.equal(MANDAPAM_STOPS[6].archRole, "divider");
 
-  const mainKinds = MANDAPAM_STOPS.slice(8).map((s) => s.kind);
+  const mainKinds = MANDAPAM_STOPS.slice(7).map((s) => s.kind);
   assert.deepEqual(mainKinds, [
     "info",
     "preview",
@@ -99,30 +98,69 @@ test("MANDAPAM_STOPS enforces exact entry arch -> 3 web info/preview -> 2nd arch
   assert.equal(new Set(ids).size, MANDAPAM_STOPS.length);
 });
 
-test("computeArchPresentation sweeps through the portal and fades past the camera lens", () => {
-  const atEntry = computeArchPresentation(0, 0, 980, -260);
-  assert.equal(atEntry.visible, true);
-  assert.equal(atEntry.relZ, -260);
-  assert.equal(atEntry.opacity, 1);
-  assert.equal(atEntry.isActive, true);
+test("computeArchPresentation seals backdrop behind inner gopuram and zooms around doorway", () => {
+  const atDivider = computeArchPresentation(6, 6 * 980, 980, -260);
+  assert.equal(atDivider.visible, true);
+  assert.equal(atDivider.relZ, -260);
+  assert.equal(atDivider.opacity, 1);
+  assert.equal(atDivider.backdropOpacity, 1);
+  assert.equal(atDivider.gateScale, 1);
+  assert.equal(atDivider.isActive, true);
 
-  const passingThrough = computeArchPresentation(0, 500, 980, -260);
-  assert.equal(passingThrough.relZ, 240);
-  assert.ok(passingThrough.opacity < 0.2);
+  const passingThrough = computeArchPresentation(6, 6 * 980 + 480, 980, -260);
+  assert.ok(passingThrough.gateScale > 4);
+  assert.ok(passingThrough.doorVeilOpacity < 0.25);
 
-  const farAhead = computeArchPresentation(7, 0, 980, -260);
+  const farAhead = computeArchPresentation(6, 0, 980, -260);
   assert.equal(farAhead.visible, false);
   assert.equal(farAhead.opacity, 0);
 });
 
-test("computeWingGateAlpha keeps Main Projects hidden until crossing the second arch", () => {
-  assert.equal(computeWingGateAlpha(3, 0, 980, 7), 1);
-  assert.equal(computeWingGateAlpha(8, 0, 980, 7), 0);
-  assert.equal(computeWingGateAlpha(8, 980 * 6, 980, 7), 0);
-  assert.equal(computeWingGateAlpha(8, 980 * 7, 980, 7), 0);
-  const midCross = computeWingGateAlpha(8, 980 * 7.35, 980, 7);
+test("computeHeroGopuramStage enforces hero -> rise -> coscroll -> enter doorway beats", () => {
+  const idle = computeHeroGopuramStage(0);
+  assert.equal(idle.phase, "hero");
+  assert.equal(idle.heroOffsetVh, 0);
+  assert.equal(idle.heroOpacity, 1);
+  assert.ok(idle.gopuramTopVh >= 100);
+  assert.equal(idle.voidBackdropOpacity, 0);
+
+  const rising = computeHeroGopuramStage(0.32);
+  assert.equal(rising.phase, "rise");
+  assert.equal(rising.heroOffsetVh, 0);
+  assert.equal(rising.heroOpacity, 1);
+  assert.ok(rising.gopuramTopVh < 12);
+  assert.ok(rising.plaqueOpacity > 0.5);
+
+  const coscrollEarly = computeHeroGopuramStage(0.45);
+  assert.equal(coscrollEarly.phase, "coscroll");
+  assert.ok(coscrollEarly.heroOffsetVh < -40);
+  assert.ok(coscrollEarly.gopuramTopVh < -10);
+  assert.ok(coscrollEarly.voidBackdropOpacity > 0.6);
+
+  const coscrollLate = computeHeroGopuramStage(0.56);
+  assert.equal(coscrollLate.phase, "coscroll");
+  assert.equal(coscrollLate.heroOpacity, 0);
+  assert.equal(coscrollLate.voidBackdropOpacity, 1);
+  assert.ok(coscrollLate.doorVeilOpacity < 0.25);
+
+  const entering = computeHeroGopuramStage(0.84);
+  assert.equal(entering.phase, "enter");
+  assert.ok(entering.gopuramScale > 6);
+  assert.equal(entering.doorVeilOpacity, 0);
+
+  const done = computeHeroGopuramStage(1);
+  assert.equal(done.phase, "done");
+  assert.equal(done.portalOpacity, 0);
+});
+
+test("computeWingGateAlpha keeps Main Projects hidden until crossing the second gopuram", () => {
+  assert.equal(computeWingGateAlpha(2, 0, 980, 6), 1);
+  assert.equal(computeWingGateAlpha(7, 0, 980, 6), 0);
+  assert.equal(computeWingGateAlpha(7, 980 * 5, 980, 6), 0);
+  assert.equal(computeWingGateAlpha(7, 980 * 6, 980, 6), 0);
+  const midCross = computeWingGateAlpha(7, 980 * 6.41, 980, 6);
   assert.ok(midCross > 0.4 && midCross < 0.6);
-  assert.equal(computeWingGateAlpha(8, 980 * 8, 980, 7), 1);
+  assert.equal(computeWingGateAlpha(7, 980 * 7, 980, 6), 1);
 });
 
 test("computeMandapamBayZ recycles corridor bays seamlessly without gaps", () => {

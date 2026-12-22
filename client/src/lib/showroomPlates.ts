@@ -556,23 +556,7 @@ function buildMandapamStops(): MandapamStop[] {
   let seq = 0;
   const nextIndex = () => String(++seq).padStart(2, "0");
 
-  // Stop 0: Pure-art Kovil entrance arch (no gods, lotus & kolam geometry only)
-  stops.push({
-    kind: "arch",
-    id: "entry-arch",
-    archRole: "entry",
-    index: "00",
-    image: MANDAPAM_TEXTURES.entryArch,
-    wingLabel: "Entrance · Kovil Arch",
-    tamilWingLabel: "நுழைவு · கோவில் வளைவு",
-    title: "Korkai Mandapam",
-    tamilTitle: "கொற்கை மண்டபம்",
-    subtitle: "Scroll forward through the arch to explore the three live web works",
-    tamilSubtitle: "மூன்று இணையப் படைப்புகளைப் பார்க்க வளைவின் வழியாக முன்னே செல்லுங்கள்",
-    monumentId: "brihadeeswarar",
-  });
-
-  // Wing I: Small Projects (3 websites) — Info Panel -> Preview Panel each
+  // Wing I: Small Projects (3 websites) — entered directly after passing through the Hero entry gopuram portal
   webWorks.forEach((site, idx) => {
     const monumentId = WEB_WORK_MONUMENTS[site.slug] ?? "brihadeeswarar";
     stops.push({
@@ -627,19 +611,19 @@ function buildMandapamStops(): MandapamStop[] {
     });
   });
 
-  // Stop 7: Second pure-art inner arch dividing Web Works from Main Projects
+  // Stop 7: Second pure-art Thanjavur inner gopuram dividing Web Works from Main Projects
   stops.push({
     kind: "arch",
     id: "main-arch",
     archRole: "divider",
     index: "II",
     image: MANDAPAM_TEXTURES.innerArch,
-    wingLabel: "Second Threshold · Main Hall",
-    tamilWingLabel: "இரண்டாம் வளைவு · முதன்மை மண்டபம்",
+    wingLabel: "Second Gopuram · Main Hall",
+    tamilWingLabel: "இரண்டாம் கோபுரம் · முதன்மை மண்டபம்",
     title: "Major Projects",
     tamilTitle: "முதன்மைப் படைப்புகள்",
-    subtitle: "Pass through the second arch to enter the flagship worlds & systems",
-    tamilSubtitle: "முதன்மை விளையாட்டுகள் மற்றும் அமைப்புகளைக் காண இரண்டாம் வளைவைக் கடக்கவும்",
+    subtitle: "Pass through the inner gopuram to enter the flagship worlds & systems",
+    tamilSubtitle: "முதன்மை விளையாட்டுகள் மற்றும் அமைப்புகளைக் காண இரண்டாம் கோபுரத்தைக் கடக்கவும்",
     monumentId: "gopuram",
   });
 
@@ -794,12 +778,15 @@ export interface MandapamArchPresentation {
   opacity: number;
   focus: number;
   isActive: boolean;
+  gateScale: number;
+  backdropOpacity: number;
+  doorVeilOpacity: number;
 }
 
 /**
- * Positions each pure-art Kovil arch doorway directly across the 3D corridor.
- * As camZ crosses stopIndex * spacing, relZ sweeps through 0 so the camera passes
- * cleanly through the transparent central portal.
+ * Positions the dividing Thanjavur inner gopuram cleanly across the corridor with an
+ * opaque obsidian surround while viewed, then zooms exponentially around the exact
+ * rectangular doorway center so the user passes straight through the gate itself.
  */
 export function computeArchPresentation(
   stopIndex: number,
@@ -809,17 +796,34 @@ export function computeArchPresentation(
 ): MandapamArchPresentation {
   const archZ = -stopIndex * spacing + anchorZ;
   const relZ = archZ + camZ;
-  const visible = relZ <= 520 && relZ >= -3800;
+  const visible = relZ <= 920 && relZ >= -3800;
   const distFromAnchor = Math.abs(relZ - anchorZ);
   const focus = Math.max(0, Math.min(1, 1 - distFromAnchor / (spacing * 0.72)));
 
   let opacity = 0;
+  let gateScale = 1;
+  let backdropOpacity = 0;
+  let doorVeilOpacity = 1;
+
   if (visible) {
-    if (relZ < anchorZ) {
-      opacity = Math.max(0.28, 1 - (anchorZ - relZ) / 3600);
+    if (relZ <= anchorZ) {
+      // Approaching the gopuram: reach solid opacity=1 well ahead of arrival so no prior plate ghosts behind it
+      const dist = anchorZ - relZ;
+      opacity = dist <= spacing * 0.55 ? 1 : Math.max(0.28, 1 - (dist - spacing * 0.55) / 2800);
+      const sealT = Math.max(0, Math.min(1, 1 - Math.max(0, dist - 80) / (spacing * 0.62)));
+      backdropOpacity = Number((sealT * sealT * (3 - 2 * sealT)).toFixed(3));
+      doorVeilOpacity = 0.96;
+      gateScale = 1;
     } else {
-      // Smoothly dissolve just as the carved stone jambs sweep past the camera lens
-      opacity = Math.max(0, 1 - (relZ - anchorZ) / 420);
+      // Crossing forward through the rectangular doorway gate (scale grows around doorway origin)
+      const passT = Math.max(0, Math.min(1, (relZ - anchorZ) / 680));
+      gateScale = Number(Math.pow(13.5, Math.pow(passT, 1.15)).toFixed(3));
+      // Keep gopuram stone jambs crisp until they sweep past the viewport edges
+      opacity = passT < 0.78 ? 1 : Number(Math.max(0, 1 - (passT - 0.78) / 0.22).toFixed(3));
+      // Lift the opaque surrounding matte cleanly as the doorway fills the viewport
+      backdropOpacity = Number(Math.max(0, 1 - Math.max(0, passT - 0.28) / 0.56).toFixed(3));
+      // Reveal the Main Projects hall inside the doorway right as the user steps through
+      doorVeilOpacity = Number(Math.max(0, 1 - Math.max(0, passT - 0.08) / 0.52).toFixed(3));
     }
   }
 
@@ -829,12 +833,15 @@ export function computeArchPresentation(
     opacity: Number(Math.max(0, Math.min(1, opacity)).toFixed(3)),
     focus: Number(focus.toFixed(3)),
     isActive: distFromAnchor < spacing * 0.48,
+    gateScale,
+    backdropOpacity,
+    doorVeilOpacity,
   };
 }
 
 /**
  * Gates visibility of Wing II (Major Projects) until the camera passes near/through
- * the second Kovil dividing arch, preserving the reveal of the main hall.
+ * the second Kovil dividing gopuram, preserving the reveal of the main hall.
  */
 export function computeWingGateAlpha(
   stopIndex: number,
@@ -844,11 +851,130 @@ export function computeWingGateAlpha(
 ): number {
   if (dividerIndex < 0 || stopIndex <= dividerIndex) return 1;
   const dividerCamZ = dividerIndex * spacing;
-  const revealStart = dividerCamZ + spacing * 0.08;
-  const revealEnd = dividerCamZ + spacing * 0.62;
+  const revealStart = dividerCamZ + spacing * 0.14;
+  const revealEnd = dividerCamZ + spacing * 0.68;
   if (camZ <= revealStart) return 0;
   if (camZ >= revealEnd) return 1;
   return Number(((camZ - revealStart) / (revealEnd - revealStart)).toFixed(3));
 }
 
+export interface HeroGopuramStageState {
+  phase: "hero" | "rise" | "coscroll" | "enter" | "done";
+  heroOffsetVh: number;
+  heroOpacity: number;
+  gopuramTopVh: number;
+  gopuramScale: number;
+  voidBackdropOpacity: number;
+  doorVeilOpacity: number;
+  portalOpacity: number;
+  plaqueOpacity: number;
+}
 
+function clamp01(v: number): number {
+  return Math.max(0, Math.min(1, v));
+}
+
+function smoothstep(t: number): number {
+  const x = clamp01(t);
+  return x * x * (3 - 2 * x);
+}
+
+/**
+ * Pure 4-beat scroll choreography connecting the Hero ("main page") to the Mandapam:
+ * - p = 0.00: Hero rests cleanly with zero gopuram visible.
+ * - p = 0.00..0.34 ("rise"): Hero stays pinned while the tall Thanjavur gopuram rises
+ *   from below until half the Hero is covered and the top spire overlaps the lower Hero.
+ * - p = 0.34..0.60 ("coscroll"): Hero scrolls out & fades completely before late coscroll
+ *   so zero fragments leak behind the parapet sky; gopuram scales smoothly as the doorway
+ *   centers at 50vh and opens into the warm Mandapam ahead.
+ * - p = 0.60..1.00 ("enter"): Gopuram scales exponentially around the exact rectangular
+ *   doorway center so the user passes straight through the gate into the live Mandapam.
+ */
+export function computeHeroGopuramStage(rawProgress: number): HeroGopuramStageState {
+  const p = clamp01(rawProgress);
+
+  if (p <= 0.0005) {
+    return {
+      phase: "hero",
+      heroOffsetVh: 0,
+      heroOpacity: 1,
+      gopuramTopVh: 108,
+      gopuramScale: 1,
+      voidBackdropOpacity: 0,
+      doorVeilOpacity: 1,
+      portalOpacity: 1,
+      plaqueOpacity: 0,
+    };
+  }
+
+  // Beat 1: Rise from below viewport (108svh) up to overlapping half the Hero (4svh top spire)
+  if (p < 0.34) {
+    const t = smoothstep(p / 0.34);
+    return {
+      phase: "rise",
+      heroOffsetVh: 0,
+      heroOpacity: 1,
+      gopuramTopVh: Number((108 - t * 104).toFixed(2)),
+      gopuramScale: 1,
+      voidBackdropOpacity: 0,
+      doorVeilOpacity: 1,
+      portalOpacity: 1,
+      plaqueOpacity: Number(smoothstep((t - 0.62) / 0.38).toFixed(3)),
+    };
+  }
+
+  // Beat 2: Hero exits & fades cleanly while obsidian sky seals around the tower,
+  // gopuram expands to keep stone plinth grounded to bottom of viewport, and doorway opens.
+  if (p < 0.60) {
+    const t = smoothstep((p - 0.34) / 0.26);
+    const heroOffsetVh = -t * 116;
+    const heroOpacity = 1 - smoothstep((t - 0.06) / 0.36);
+    const gopuramTopVh = 4 - t * 47; // blended dynamically against floor-clamp in component
+    const gopuramScale = Math.pow(2.85, t);
+    const voidBackdropOpacity = smoothstep(t / 0.38);
+    const doorVeilOpacity = 1 - smoothstep((t - 0.46) / 0.52);
+    return {
+      phase: "coscroll",
+      heroOffsetVh: Number(heroOffsetVh.toFixed(2)),
+      heroOpacity: Number(heroOpacity.toFixed(3)),
+      gopuramTopVh: Number(gopuramTopVh.toFixed(2)),
+      gopuramScale: Number(gopuramScale.toFixed(3)),
+      voidBackdropOpacity: Number(voidBackdropOpacity.toFixed(3)),
+      doorVeilOpacity: Number(doorVeilOpacity.toFixed(3)),
+      portalOpacity: 1,
+      plaqueOpacity: Number((1 - smoothstep(t / 0.42)).toFixed(3)),
+    };
+  }
+
+  // Beat 3: Pass straight through the giant rectangular gate doorway into the Mandapam
+  if (p < 0.999) {
+    const t = clamp01((p - 0.60) / 0.40);
+    const easedScale = 2.85 * Math.pow(8.0, Math.pow(t, 1.12));
+    // Fade the solid black surround cleanly as the expanding doorway fills the viewport
+    const voidBackdropOpacity = 1 - smoothstep((t - 0.42) / 0.48);
+    const portalOpacity = t < 0.82 ? 1 : 1 - smoothstep((t - 0.82) / 0.18);
+    return {
+      phase: "enter",
+      heroOffsetVh: -114,
+      heroOpacity: 0,
+      gopuramTopVh: -43,
+      gopuramScale: Number(easedScale.toFixed(3)),
+      voidBackdropOpacity: Number(voidBackdropOpacity.toFixed(3)),
+      doorVeilOpacity: 0,
+      portalOpacity: Number(portalOpacity.toFixed(3)),
+      plaqueOpacity: 0,
+    };
+  }
+
+  return {
+    phase: "done",
+    heroOffsetVh: -114,
+    heroOpacity: 0,
+    gopuramTopVh: -43,
+    gopuramScale: 22.8,
+    voidBackdropOpacity: 0,
+    doorVeilOpacity: 0,
+    portalOpacity: 0,
+    plaqueOpacity: 0,
+  };
+}

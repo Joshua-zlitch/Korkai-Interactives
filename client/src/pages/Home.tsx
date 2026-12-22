@@ -5,12 +5,11 @@ import {
   ArrowUpRight,
   Check,
   Copy,
-  Github,
-  Globe,
 } from "lucide-react";
 import EngineRoomSection from "@/components/EngineRoomSection";
 import FadeContent from "@/components/FadeContent";
 import HeroAeroShards from "@/components/HeroAeroShards";
+import HeroGopuramPortal from "@/components/HeroGopuramPortal";
 import IntroLoader from "@/components/IntroLoader";
 import KorkaiLogoMark from "@/components/KorkaiLogoMark";
 import ProjectShowcase from "@/components/ProjectShowcase";
@@ -19,13 +18,12 @@ import StaggeredMenu from "@/components/StaggeredMenu";
 import TamilScrollGallery from "@/components/TamilScrollGallery";
 import TechText from "@/components/TechText";
 import { SOCIAL_CHANNELS } from "@/lib/socialChannels";
-import { webWorks } from "@/lib/webWorks";
 
 type Language = "en" | "ta";
 
 const copy = {
   en: {
-    navGames: "WEB WORKS",
+    navGames: "MANDAPAM",
     navProjects: "WORLDS",
     navCommunity: "COMMUNITY",
     descriptor: "INDEPENDENT GAME STUDIO · TRICHY, TN",
@@ -58,7 +56,7 @@ const copy = {
     skip: "Skip to content",
   },
   ta: {
-    navGames: "இணையப் படைப்புகள்",
+    navGames: "மண்டபம்",
     navProjects: "உலகங்கள்",
     navCommunity: "சமூகம்",
     descriptor: "சுதந்திர விளையாட்டு ஸ்டுடியோ · திருச்சி, தமிழ்நாடு",
@@ -100,7 +98,6 @@ export default function Home() {
   const [language, setLanguage] = useState<Language>("en");
   const [isCopied, setIsCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
-  const [failedPreviews, setFailedPreviews] = useState<Record<string, boolean>>({});
   const [introVisible, setIntroVisible] = useState(() =>
     typeof window !== "undefined"
       ? new URLSearchParams(window.location.search).get("autostart") !== "1"
@@ -113,15 +110,13 @@ export default function Home() {
     language === "en"
       ? [
           { label: "Home", ariaLabel: "Go to top of page", link: "#top" },
-          { label: "Web Works", ariaLabel: "Explore live websites and minor projects", link: "#lineup" },
-          { label: "Showroom", ariaLabel: "Open the Ancient Tamil scroll gallery", link: "#showroom" },
+          { label: "Mandapam", ariaLabel: "Enter the Ancient Tamil Mandapam hall", link: "#showroom" },
           { label: "Inside the Worlds", ariaLabel: "Explore Atlas, Marudham, and Project Tartarus", link: "#project-dossier" },
           { label: "Engine", ariaLabel: "View technical capabilities", link: "#engine-room" },
           { label: "Community", ariaLabel: "Join the KORKAI community", link: "#community" },
         ]
       : [
           { label: "முகப்பு", ariaLabel: "முகப்புக்குச் செல்க", link: "#top" },
-          { label: "இணையப் படைப்புகள்", ariaLabel: "இணையப் படைப்புகளைப் பார்க்க", link: "#lineup" },
           { label: "மண்டபம்", ariaLabel: "தமிழர் கட்டிடக்கலை சுருள் காட்சிக்கூடம்", link: "#showroom" },
           { label: "படைப்புகளின் ஆழம்", ariaLabel: "திட்டங்களின் விரிவான பார்வை", link: "#project-dossier" },
           { label: "தொழில்நுட்பம்", ariaLabel: "தொழில்நுட்பத் திறன்கள்", link: "#engine-room" },
@@ -167,6 +162,8 @@ export default function Home() {
     <>
     <div className="site-shell" aria-hidden={introVisible} inert={introVisible}>
       <a className="skip-link" href="#main">{text.skip}</a>
+      <main id="main">
+      <HeroGopuramPortal language={language}>
       <FadeContent
         key={`chrome-${heroRevealKey}`}
         effect="mist"
@@ -188,7 +185,7 @@ export default function Home() {
             </span>
           </a>
           <nav className="main-nav" aria-label="Main navigation">
-            <a lang={language} href="#lineup"><span>01</span>{text.navGames}</a>
+            <a lang={language} href="#showroom"><span>01</span>{text.navGames}</a>
             <a lang={language} href="#project-dossier"><span>02</span>{text.navProjects}</a>
             <a lang={language} href="#community"><span>03</span>{text.navCommunity}</a>
           </nav>
@@ -208,8 +205,7 @@ export default function Home() {
         </header>
       </FadeContent>
 
-      <main id="main">
-        <section className="hero" id="top" aria-labelledby="hero-title">
+        <section className="hero" aria-labelledby="hero-title">
           <HeroAeroShards
             shardColor="#54D4B6"
             accentColor="#FF6E44"
@@ -326,7 +322,7 @@ export default function Home() {
             </div>
             <div className="hero__bottomline">
               <span lang={language}>{text.heroMeta}</span>
-              <a href="#lineup" className="scroll-cue" aria-label="Scroll to the game lineup"><span>SCROLL TO EXPLORE</span><ArrowDownRight size={15} /></a>
+              <a href="#showroom" className="scroll-cue" aria-label="Scroll to enter the Mandapam"><span>SCROLL TO EXPLORE</span><ArrowDownRight size={15} /></a>
             </div>
           </FadeContent>
 
@@ -389,150 +385,7 @@ export default function Home() {
             KORKAI INTERACTIVES — COASTAL SYSTEMS LAB
           </FadeContent>
         </section>
-
-        <section className="lineup section-paper" id="lineup" aria-labelledby="lineup-title">
-          <FadeContent
-            effect="mist"
-            duration={1.5}
-            ease="power2.out"
-            stagger={0.1}
-            threshold={0.1}
-          >
-            <div className="section-topline">
-              <div><span className="section-kicker">01 / WEB WORKS</span><span className="section-rule" /></div>
-              <span className="section-side-note">WEBSITES & MINOR STUDIO BUILDS</span>
-            </div>
-            <div className="section-heading-row">
-              <div>
-                <h2 id="lineup-title" lang={language === "ta" ? "ta" : "en"}>{text.lineupLabel}<span className="heading-tamil" lang={language === "en" ? "ta" : "en"}> / {text.lineupTamil}</span></h2>
-                <p className="section-intro" lang={language}>{text.lineupIntro}</p>
-              </div>
-              <span className="project-count"><b>03</b><span>LIVE<br />WEB WORKS</span></span>
-            </div>
-          </FadeContent>
-          <FadeContent
-            className="project-grid"
-            id="projects"
-            effect="mist"
-            duration={1.6}
-            ease="power2.out"
-            stagger={0.12}
-            threshold={0.1}
-          >
-            {webWorks.map((work) => {
-              const previewBroken = Boolean(failedPreviews[work.slug]);
-
-              return (
-                <article className="project-card" key={work.slug} data-webwork={work.slug}>
-                  <a
-                    className="project-card__visual-wrap"
-                    href={work.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`Visit ${work.name} live site`}
-                  >
-                    {previewBroken ? (
-                      <div className="project-card__preview-fallback">
-                        <span>{work.domain}</span>
-                      </div>
-                    ) : (
-                      <img
-                        className="project-card__preview-img project-card__preview-img--ui"
-                        src={work.previewImage}
-                        alt={work.previewAlt}
-                        loading="lazy"
-                        decoding="async"
-                        onError={() =>
-                          setFailedPreviews((prev) => ({ ...prev, [work.slug]: true }))
-                        }
-                      />
-                    )}
-                    <div className="project-card__visual-label">
-                      <span lang={language}>{language === "en" ? work.category : work.tamilCategory}</span>
-                      <span className="project-card__status" lang={language}>
-                        <i />
-                        {text.liveSiteBadge}
-                      </span>
-                    </div>
-                  </a>
-                  <div className="project-card__content">
-                    <div className="project-card__repo-head">
-                      <a
-                        className="project-card__repo-handle"
-                        href={work.url}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <Globe size={12} aria-hidden="true" />
-                        <span>{work.domain}</span>
-                      </a>
-                      <span className="project-card__repo-branch">
-                        <span>{work.number} / 03</span>
-                      </span>
-                    </div>
-                    <div className="project-card__title-row">
-                      <h3>{work.name}</h3>
-                      <span className="project-card__tamil" lang="ta">{work.tamilName}</span>
-                    </div>
-                    <p lang={language}>{language === "en" ? work.description : work.tamilDescription}</p>
-
-                    <div className="repo-commit-line">
-                      <code>{work.highlightCode}</code>
-                      <span className="repo-commit-msg" title={work.highlightText}>
-                        {work.highlightText}
-                      </span>
-                    </div>
-
-                    <div className="project-card__bottom">
-                      <div className="project-card__meta-tags">
-                        {work.tags.map((tag, idx) => (
-                          <span className="project-card__meta-item" key={tag}>
-                            {idx > 0 && <span className="project-card__meta-sep" aria-hidden="true">·</span>}
-                            <span lang="en">{tag}</span>
-                          </span>
-                        ))}
-                      </div>
-                      <span className="project-card__identifier" aria-hidden="true">W-{work.number}</span>
-                    </div>
-
-                    <div className={`project-card__actions-row${work.repositoryUrl ? "" : " project-card__actions-row--single"}`}>
-                      <a
-                        className="project-card__explore"
-                        href={work.url}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <span lang={language}>{text.visitLive}</span>
-                        <ArrowUpRight size={14} aria-hidden="true" />
-                      </a>
-                      {work.repositoryUrl && (
-                        <a
-                          className="project-card__secondary-link"
-                          href={work.repositoryUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={`Open ${work.repositoryHandle ?? work.name} on GitHub`}
-                        >
-                          <Github size={13} aria-hidden="true" />
-                          <span>{text.openRepo}</span>
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </FadeContent>
-          <FadeContent
-            className="lineup-footnote"
-            effect="mist"
-            duration={1.2}
-            ease="power2.out"
-            threshold={0.1}
-          >
-            <span>WEB WORKS 01—03</span><span>SHADER MEDIC · COOKEBYTE · CREAMY SCROLL STORY</span><span>↑ SCROLL FOR WORLDS</span>
-          </FadeContent>
-        </section>
+      </HeroGopuramPortal>
 
         <TamilScrollGallery language={language} />
 
