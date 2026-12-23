@@ -3948,6 +3948,37 @@ a { color: inherit; text-decoration: none; }
   contain-intrinsic-size: auto 840px;
 }
 
+@media (max-width: 760px), (pointer: coarse) {
+  .lineup,
+  .project-dossier,
+  .engine-room,
+  .site-footer {
+    content-visibility: visible;
+    contain: layout style;
+  }
+  .hero-art,
+  .hero-art-frame::before,
+  .intro-loader::before,
+  .project-dossier::before,
+  .site-footer::before {
+    mix-blend-mode: normal !important;
+  }
+  .site-footer::before,
+  .project-dossier::before {
+    opacity: 0.045;
+  }
+  .intro-loader::before {
+    opacity: 0.06;
+  }
+  .intro-vessel__aura {
+    filter: none;
+    opacity: 0.55;
+  }
+  .intro-vessel__svg {
+    filter: none;
+  }
+}
+
 .site-footer {
   padding-bottom: max(0px, env(safe-area-inset-bottom));
 }
@@ -4252,7 +4283,8 @@ a { color: inherit; text-decoration: none; }
   left: 0;
   top: 0;
   background: #000000;
-  backface-visibility: visible;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .sg-face::after {
@@ -5953,6 +5985,56 @@ a { color: inherit; text-decoration: none; }
 
   .sg-lb-actions {
     justify-content: space-between;
+  }
+}
+
+/* Native GPU-free hero serif headline matching desktop TechText palette */
+.hero-mobile-headline {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  color: #ece6da;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(38px, 11.4vw, 58px);
+  line-height: 0.9;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+}
+.hero-mobile-headline__accent {
+  color: #e06d44;
+}
+
+/* Deep mobile GPU optimization: eliminate full-screen blend readbacks & CSS filters inside 3D corridor */
+@media (max-width: 760px), (pointer: coarse) {
+  .sg-stone-shader {
+    mix-blend-mode: normal;
+    opacity: 0.85;
+  }
+
+  .sg-arch-wash {
+    mix-blend-mode: normal;
+    opacity: 0.24;
+    transition: none;
+  }
+
+  .sg-sanctum-glow {
+    mix-blend-mode: normal;
+    opacity: 0.42;
+  }
+
+  .sg-yali-relief img,
+  .sg-shot-img {
+    filter: none;
+  }
+
+  .sg-arch-frame {
+    will-change: auto;
+  }
+
+  .sg-shot-grooves {
+    display: none;
   }
 }
 

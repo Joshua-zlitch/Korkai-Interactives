@@ -103,8 +103,22 @@ export default function Home() {
       ? new URLSearchParams(window.location.search).get("autostart") !== "1"
       : true
   );
+  const [isMobileHero, setIsMobileHero] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia?.("(max-width: 760px), (pointer: coarse)").matches ?? false
+      : false
+  );
   const text = copy[language];
   const heroRevealKey = introVisible ? "intro-hold" : "hero-ready";
+
+  useEffect(() => {
+    const mq = window.matchMedia?.("(max-width: 760px), (pointer: coarse)");
+    if (!mq) return undefined;
+    const sync = () => setIsMobileHero(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const sidebarItems =
     language === "en"
@@ -238,6 +252,12 @@ export default function Home() {
             <div className="eyebrow" lang={language}><span className="eyebrow__line" />{text.heroKicker}</div>
             <div className="hero__headline-wrap">
               {language === "en" ? (
+                isMobileHero ? (
+                  <h1 id="hero-title" className="hero-mobile-headline" lang="en">
+                    <span>BUILDING WORLDS.</span>
+                    <span className="hero-mobile-headline__accent">BREAKING LIMITS.</span>
+                  </h1>
+                ) : (
                 <>
                   <h1 id="hero-title" className="sr-only" lang="en">
                     BUILDING WORLDS. BREAKING LIMITS.
@@ -303,6 +323,7 @@ export default function Home() {
                     </div>
                   </div>
                 </>
+                )
               ) : (
                 <h1 id="hero-title" lang="ta">
                   {text.title}

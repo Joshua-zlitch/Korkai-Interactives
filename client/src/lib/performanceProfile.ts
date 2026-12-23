@@ -31,12 +31,12 @@ export function computeAdaptiveRenderProfile(hints: DeviceHints): AdaptiveRender
   if (width < 640) {
     return {
       tier: "mobile",
-      dpr: Math.min(rawDpr, 1.5),
-      fallbackShardCap: reduced ? 110 : cores <= 4 ? 150 : 210,
-      webGpuShardCount: reduced ? 600 : 1200,
-      frameIntervalMs: 1000 / 30,
+      dpr: 1,
+      fallbackShardCap: reduced ? 48 : 64,
+      webGpuShardCount: reduced ? 300 : 480,
+      frameIntervalMs: 1000 / 20,
       enableBloomHalos: false,
-      enableSparkGlints: !reduced,
+      enableSparkGlints: false,
     };
   }
 

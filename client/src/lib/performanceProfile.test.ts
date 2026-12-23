@@ -11,10 +11,11 @@ test('computeAdaptiveRenderProfile caps DPR and shard density on mobile viewport
   });
 
   assert.equal(mobile.tier, 'mobile');
-  assert.equal(mobile.dpr, 1.5);
-  assert.equal(mobile.fallbackShardCap, 150);
+  assert.equal(mobile.dpr, 1);
+  assert.equal(mobile.fallbackShardCap, 64);
   assert.equal(mobile.enableBloomHalos, false);
-  assert.ok(mobile.frameIntervalMs >= 33);
+  assert.equal(mobile.enableSparkGlints, false);
+  assert.ok(mobile.frameIntervalMs >= 45);
 });
 
 test('computeAdaptiveRenderProfile preserves full fidelity on high-spec desktop PCs', () => {

@@ -76,6 +76,7 @@ uniform float uTime;
 uniform float uFlicker;
 uniform float uOpacityScale;
 uniform float uIsYali;
+uniform float uUseAlphaBlend;
 
 varying vec2 vUv;
 varying vec3 vWorldPos;
@@ -171,12 +172,15 @@ void main() {
     radiance *= (1.42 * vignette);
   }
 
-  // Smooth exponential depth fog into obsidian corridor horizon
   float fog = 1.0 - smoothstep(420.0, 4800.0, vDepth);
   float nearCut = smoothstep(-620.0, -140.0, vDepth);
   float alphaMask = fog * nearCut * uOpacityScale;
+  vec3 lit = radiance * alphaMask;
+  float alphaOut = uUseAlphaBlend > 0.5
+    ? clamp(max(lit.r, max(lit.g, lit.b)) * 1.15, 0.0, 0.85)
+    : 1.0;
 
-  gl_FragColor = vec4(radiance * alphaMask, 1.0);
+  gl_FragColor = vec4(lit, alphaOut);
 }
 `;
 
@@ -374,6 +378,8 @@ export default function MandapamStoneShaderCanvas({
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
 
+    const isMobileEarly =
+      window.innerWidth < 640 || window.matchMedia("(pointer: coarse)").matches;
     const gl = canvas.getContext("webgl", {
       alpha: true,
       antialias: false,
@@ -381,7 +387,7 @@ export default function MandapamStoneShaderCanvas({
       stencil: false,
       premultipliedAlpha: true,
       preserveDrawingBuffer: false,
-      powerPreference: "high-performance",
+      powerPreference: isMobileEarly ? "low-power" : "high-performance",
     });
     if (!gl) {
       canvas.setAttribute("data-shader-ready", "fallback");
@@ -407,8 +413,12 @@ export default function MandapamStoneShaderCanvas({
 
     gl.useProgram(program);
     gl.enable(gl.BLEND);
-    // Additive screen-like glow preserving pure black obsidian crevices beneath
-    gl.blendFunc(gl.ONE, gl.ONE);
+    // Use straight premultiplied alpha on mobile so CSS skips mix-blend-mode: screen readback
+    if (isMobileBudget) {
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    } else {
+      gl.blendFunc(gl.ONE, gl.ONE);
+    }
 
     const aPos = gl.getAttribLocation(program, "aPos");
     const aUv = gl.getAttribLocation(program, "aUv");
@@ -431,6 +441,7 @@ export default function MandapamStoneShaderCanvas({
     const uFlicker = gl.getUniformLocation(program, "uFlicker");
     const uOpacityScale = gl.getUniformLocation(program, "uOpacityScale");
     const uIsYali = gl.getUniformLocation(program, "uIsYali");
+    const uUseAlphaBlend = gl.getUniformLocation(program, "uUseAlphaBlend");
 
     const leftWallBuf = gl.createBuffer();
     const rightWallBuf = gl.createBuffer();
@@ -531,9 +542,13 @@ export default function MandapamStoneShaderCanvas({
       if (w <= 0 || h <= 0) return;
       vpW = w;
       vpH = h;
-      const dpr = isSoftwareGl || isMobileBudget ? 1 : Math.min(profile.dpr, 1.5);
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
+      const dpr = isMobileBudget
+        ? 0.6
+        : isSoftwareGl
+          ? 1
+          : Math.min(profile.dpr, 1.5);
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
       gl.viewport(0, 0, canvas.width, canvas.height);
       rebuildGeometry();
     };
@@ -596,9 +611,11 @@ export default function MandapamStoneShaderCanvas({
       gl.activeTexture(gl.TEXTURE0);
 
       gl.uniform1f(uOpacityScale, isSoftwareGl ? 0.9 : 1.0);
+      gl.uniform1f(uUseAlphaBlend, isMobileBudget ? 1.0 : 0.0);
 
       for (let b = 0; b < bayCount; b++) {
         const bayZ = computeMandapamBayZ(b, camZ, metrics.bayLen, bayCount);
+        if (isMobileBudget && bayZ < -3200) continue;
         gl.uniform1f(uBayZ, bayZ);
 
         // Left wall normal-map & specular glint pass
@@ -631,10 +648,13 @@ export default function MandapamStoneShaderCanvas({
     };
 
     let rafId = 0;
+    let lastDrawMs = 0;
+    const minDrawGapMs = isMobileBudget ? 42 : 0;
     const loop = (now: number) => {
       rafId = 0;
       if (disposed || document.hidden || !isInViewRef.current) return;
       renderFrame(now);
+      lastDrawMs = now;
       if (!useDemandDriven) {
         rafId = window.requestAnimationFrame(loop);
       }
@@ -646,6 +666,8 @@ export default function MandapamStoneShaderCanvas({
         if (rafId === 0) {
           rafId = window.requestAnimationFrame((t) => {
             rafId = 0;
+            if (minDrawGapMs > 0 && t - lastDrawMs < minDrawGapMs) return;
+            lastDrawMs = t;
             renderFrame(t);
           });
         }
@@ -654,6 +676,7 @@ export default function MandapamStoneShaderCanvas({
       }
     };
 
+    let texturesStarted = false;
     const loadTex = (
       url: string,
       tex: WebGLTexture,
@@ -677,12 +700,20 @@ export default function MandapamStoneShaderCanvas({
       img.src = url;
     };
 
-    // Bake crisp Sobel tangent-space normal maps on load (compact 256x144 on mobile)
-    const texW = isMobileBudget ? 256 : 512;
-    const texH = isMobileBudget ? 144 : 288;
-    loadTex(sculpturesUrl, sculpturesTex, 2.75, texW, texH);
-    loadTex(scripturesUrl, scripturesTex, 2.15, texW, texH);
-    loadTex(yaliUrl, yaliTex, 3.6, texW, texH);
+    const texW = isMobileBudget ? 128 : 512;
+    const texH = isMobileBudget ? 72 : 288;
+    const startTextureBake = () => {
+      if (texturesStarted || disposed) return;
+      texturesStarted = true;
+      loadTex(sculpturesUrl, sculpturesTex, 2.75, texW, texH);
+      loadTex(scripturesUrl, scripturesTex, 2.15, texW, texH);
+      loadTex(yaliUrl, yaliTex, 3.6, texW, texH);
+    };
+
+    // Defer Sobel baking on mobile until the Mandapam approaches view so hero stays instant
+    if (!isMobileBudget) {
+      startTextureBake();
+    }
 
     resize();
     const onResize = () => {
@@ -714,13 +745,14 @@ export default function MandapamStoneShaderCanvas({
         ? new IntersectionObserver(
             (entries) => {
               if (entries[0]?.isIntersecting) {
+                startTextureBake();
                 scheduleRender();
               } else if (rafId !== 0) {
                 window.cancelAnimationFrame(rafId);
                 rafId = 0;
               }
             },
-            { rootMargin: "260px 0px" }
+            { rootMargin: "650px 0px" }
           )
         : null;
     if (visObserver && sectionRef.current) visObserver.observe(sectionRef.current);

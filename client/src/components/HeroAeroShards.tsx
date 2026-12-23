@@ -769,13 +769,6 @@ function AeroShardsCanvasFallback({
 }
 
 export default function HeroAeroShards(props: Partial<AeroShardsProps>) {
-  const [useFallback, setUseFallback] = useState<boolean>(() => !isWebGpuSupported());
-  const [pulseCount, setPulseCount] = useState(0);
-
-  const handleWebGpuError = useCallback(() => {
-    setUseFallback(true);
-  }, []);
-
   const initialProfile = computeAdaptiveRenderProfile({
     viewportWidth: typeof window !== "undefined" ? window.innerWidth : 1280,
     devicePixelRatio: typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
@@ -783,6 +776,18 @@ export default function HeroAeroShards(props: Partial<AeroShardsProps>) {
     prefersReducedMotion:
       typeof window !== "undefined" && (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false),
   });
+  const isCoarseMobile =
+    initialProfile.tier === "mobile" ||
+    (typeof window !== "undefined" &&
+      (window.matchMedia?.("(pointer: coarse)").matches ?? false));
+  const [useFallback, setUseFallback] = useState<boolean>(
+    () => isCoarseMobile || !isWebGpuSupported()
+  );
+  const [pulseCount, setPulseCount] = useState(0);
+
+  const handleWebGpuError = useCallback(() => {
+    setUseFallback(true);
+  }, []);
 
   const shardColor = props.shardColor ?? "#E2BA80";
   const accentColor = props.accentColor ?? "#E06D44";

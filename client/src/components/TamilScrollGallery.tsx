@@ -165,16 +165,21 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
       if (plateWorld) plateWorld.style.transform = worldTransform;
 
       // Seamless infinite Mandapam stone corridor bays (GPU alpha dimming, zero CSS filter)
+      const mobile = isMobileRef.current;
       for (let b = 0; b < BAY_COUNT; b++) {
         const el = bayRefs.current[b];
         if (!el) continue;
         const bayZ = computeMandapamBayZ(b, camZ, BAY_LENGTH, BAY_COUNT);
+        if (mobile && bayZ < -3400) {
+          if (el.style.visibility !== "hidden") el.style.visibility = "hidden";
+          continue;
+        }
+        if (el.style.visibility === "hidden") el.style.visibility = "visible";
         const dimOpacity = Math.max(0, Math.min(0.66, Math.max(0, -bayZ - 420) / 5600));
         el.style.transform = `translate3d(0, 0, ${bayZ.toFixed(1)}px)`;
-        el.style.setProperty("--sg-bay-dim", dimOpacity.toFixed(3));
+        el.style.setProperty("--sg-bay-dim", dimOpacity.toFixed(2));
       }
 
-      const mobile = isMobileRef.current;
       const lang = languageRef.current;
 
       for (let i = 0; i < MANDAPAM_STOPS.length; i++) {
@@ -318,7 +323,7 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      const damp = reduced ? 1 : 1 - Math.exp(-9.2 * dt);
+      const damp = reduced || isMobileRef.current ? 1 : 1 - Math.exp(-9.2 * dt);
       const nextCam =
         currentCamRef.current + (targetCamRef.current - currentCamRef.current) * damp;
       const camRemaining = Math.abs(targetCamRef.current - nextCam);
@@ -373,17 +378,23 @@ export default function TamilScrollGallery({ language }: TamilScrollGalleryProps
 
       targetCamRef.current = stand.effectiveNormalizedProgress * MAX_CAM_Z;
       if (sectionRef.current) {
-        sectionRef.current.setAttribute("data-stand-state", stand.standingAt);
-        sectionRef.current.setAttribute(
-          "data-dist-prev-units",
-          stand.distFromPrevUnits.toFixed(2)
-        );
-        sectionRef.current.setAttribute(
-          "data-dist-front-units",
-          stand.distToFrontUnits.toFixed(2)
-        );
+        const sec = sectionRef.current;
+        if (sec.getAttribute("data-stand-state") !== stand.standingAt) {
+          sec.setAttribute("data-stand-state", stand.standingAt);
+        }
+        const prevStr = stand.distFromPrevUnits.toFixed(2);
+        if (sec.getAttribute("data-dist-prev-units") !== prevStr) {
+          sec.setAttribute("data-dist-prev-units", prevStr);
+        }
+        const frontStr = stand.distToFrontUnits.toFixed(2);
+        if (sec.getAttribute("data-dist-front-units") !== frontStr) {
+          sec.setAttribute("data-dist-front-units", frontStr);
+        }
       }
-      if (Math.abs(targetCamRef.current - currentCamRef.current) > STOP_SPACING * 2.4) {
+      if (
+        isMobileRef.current ||
+        Math.abs(targetCamRef.current - currentCamRef.current) > STOP_SPACING * 2.4
+      ) {
         currentCamRef.current = targetCamRef.current;
         applyScene(currentCamRef.current);
       }

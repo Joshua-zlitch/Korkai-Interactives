@@ -90,7 +90,11 @@ export default function EngineRoomAtmosphere({ accentColor }: EngineRoomAtmosphe
       prefersReducedMotion: prefersReduced,
     });
 
-    const shardCount = prefersReduced ? 24 : profile.tier === "mobile" ? 34 : 68;
+    const coarsePointer =
+      window.matchMedia?.("(pointer: coarse)")?.matches ?? false;
+    const isMobileBudget = profile.tier === "mobile" || coarsePointer;
+    const shardCount = prefersReduced ? 16 : isMobileBudget ? 12 : 68;
+    const frameIntervalMs = isMobileBudget ? 55 : 0;
     const shards = createShards(shardCount, 202603);
     const tealRgb: RGB = { r: 226, g: 186, b: 128 };
     const emberRgb: RGB = { r: 224, g: 109, b: 68 };
@@ -98,7 +102,7 @@ export default function EngineRoomAtmosphere({ accentColor }: EngineRoomAtmosphe
 
     let width = 1;
     let height = 1;
-    let dpr = profile.dpr;
+    let dpr = isMobileBudget ? 1 : profile.dpr;
     let raf = 0;
     let visible = false;
     let alive = true;
@@ -228,7 +232,12 @@ export default function EngineRoomAtmosphere({ accentColor }: EngineRoomAtmosphe
     const tick = (now: number) => {
       raf = 0;
       if (!alive || !visible) return;
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      const elapsed = now - lastTime;
+      if (frameIntervalMs > 0 && elapsed < frameIntervalMs) {
+        if (!prefersReduced) raf = requestAnimationFrame(tick);
+        return;
+      }
+      const dt = Math.min(0.06, Math.max(0.001, elapsed / 1000));
       lastTime = now;
       drawStaticFrame(dt);
       if (!prefersReduced) {
@@ -273,14 +282,18 @@ export default function EngineRoomAtmosphere({ accentColor }: EngineRoomAtmosphe
     resize();
     observer.observe(host);
     resizeObserver.observe(host);
-    host.addEventListener("pointermove", onPointerMove, { passive: true });
+    if (!isMobileBudget) {
+      host.addEventListener("pointermove", onPointerMove, { passive: true });
+    }
 
     return () => {
       alive = false;
       if (raf) cancelAnimationFrame(raf);
       observer.disconnect();
       resizeObserver.disconnect();
-      host.removeEventListener("pointermove", onPointerMove);
+      if (!isMobileBudget) {
+        host.removeEventListener("pointermove", onPointerMove);
+      }
     };
   }, []);
 

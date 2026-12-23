@@ -86,18 +86,26 @@ export default function HeroGopuramPortal({
         sticky.style.pointerEvents = "none";
       }
 
+      gopuram.style.willChange = stage.phase === "hero" || stage.phase === "done" ? "auto" : "transform";
+      heroWrap.style.willChange = stage.phase === "done" ? "auto" : "transform, opacity";
+
       if (plaque) {
         plaque.style.opacity = stage.plaqueOpacity.toFixed(3);
         plaque.style.pointerEvents = stage.plaqueOpacity > 0.4 ? "auto" : "none";
       }
     };
 
+    const directScroll =
+      reduced ||
+      window.matchMedia("(max-width: 760px)").matches ||
+      window.matchMedia("(pointer: coarse)").matches;
+
     const tick = (now: number) => {
       rafId = 0;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      const damp = reduced ? 1 : 1 - Math.exp(-12 * dt);
+      const damp = directScroll ? 1 : 1 - Math.exp(-12 * dt);
       const nextP = currentP + (targetP - currentP) * damp;
       const remaining = Math.abs(targetP - nextP);
       currentP = remaining < 0.0006 ? targetP : nextP;
@@ -121,7 +129,7 @@ export default function HeroGopuramPortal({
       const rect = track.getBoundingClientRect();
       const scrollable = Math.max(1, track.offsetHeight - window.innerHeight);
       targetP = Math.max(0, Math.min(1, -rect.top / scrollable));
-      if (Math.abs(targetP - currentP) > 0.35 || reduced) {
+      if (directScroll || Math.abs(targetP - currentP) > 0.35) {
         currentP = targetP;
         applyStage(currentP);
       } else {
